@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { FileText, Handshake, Mail } from "lucide-react";
+import { FileText, Handshake, Mail, Package } from "lucide-react";
 import { PrintMenu } from "../components/PrintMenu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ORDER_TRANSITIONS } from "@openshelf/shared";
@@ -108,7 +108,17 @@ export default function OrderDetail() {
         <div className="space-y-6 lg:col-span-2">
           <Card title={t("orders.detail.items")}>
             <Table head={[t("orders.detail.col.item"), t("orders.detail.col.qty"), t("orders.detail.col.unit"), t("orders.detail.col.total")]} caption={t("orders.detail.itemsCaption")}>{o.items.map((i) => (
-              <tr key={i.id}><Td>{i.title}{i.sku && <span className="ml-2 text-xs text-muted">{i.sku}</span>}</Td><Td>{i.quantity}</Td><Td>{money(i.unitPrice, o.currency)}</Td><Td>{money(i.total, o.currency)}</Td></tr>
+              <tr key={i.id}><Td>
+                <div className="flex items-center gap-3">
+                  {i.imageUrl
+                    ? <img src={i.imageUrl} alt="" loading="lazy" className="size-11 shrink-0 rounded-lg object-cover ring-1 ring-ink/[.07]" />
+                    : <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-hover text-faint" aria-hidden><Package size={18} /></span>}
+                  <div className="min-w-0">
+                    {i.productId ? <Link to={`/products/${i.productId}`} className="hover:underline">{i.title}</Link> : i.title}
+                    {i.sku && <span className="block text-xs text-muted">{i.sku}</span>}
+                  </div>
+                </div>
+              </Td><Td>{i.quantity}</Td><Td>{money(i.unitPrice, o.currency)}</Td><Td>{money(i.total, o.currency)}</Td></tr>
             ))}</Table>
             <p className="mt-3 text-right font-semibold">{t("orders.detail.totalLine", { total: money(o.total, o.currency) })}</p>
           </Card>

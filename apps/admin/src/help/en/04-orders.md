@@ -107,7 +107,7 @@ Clicking an order in the list opens the detail page. The header contains the ord
 
 | Card | Contents |
 |---|---|
-| **Items** | Lines: product name, SKU, quantity, unit price, line total and, at the bottom, **Total**. |
+| **Items** | Lines: the product's first photo, product name, SKU, quantity, unit price, line total and, at the bottom, **Total**. Clicking the name opens the product's edit page. A line that does not match your catalogue (e.g. an unmapped marketplace product) shows a package icon instead of a photo. |
 | **Payments** | Provider (iyzico), status (Pending / Succeeded / Failed / Refunded), amount, date. A **MOCK** badge if it is in mock mode. |
 | **Shipments** | Carrier, tracking number, status, label link. |
 | **Notifications** | The e-mail/SMS records sent for this order. See [Order notifications](/help/orders#siparis-bildirimleri). |

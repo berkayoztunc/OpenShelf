@@ -93,6 +93,18 @@ describe("end-to-end: admin setup -> storefront purchase -> outbox", () => {
     expect(paid.items[0]).toMatchObject({ variantId, quantity: 2, unitPrice: 12345 });
     expect((await view("wrong")).status).toBe(404);
 
+    // admin order detail: each line carries its product id and the product's first photo (by position);
+    // a line without a variant link is matched by SKU, an unknown SKU gets nulls.
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO product_images (id, product_id, url, position) VALUES (?1, ?2, ?3, 1), (?4, ?2, ?5, 0)").bind(`img2-${slug}`, product.id, "https://img.test/second.jpg", `img1-${slug}`, "https://img.test/first.jpg"),
+      env.DB.prepare("INSERT INTO order_items (id, order_id, variant_id, sku, name, quantity, unit_price) VALUES (?1, ?2, NULL, ?3, 'Pazaryeri satırı', 1, 100), (?4, ?2, NULL, 'YOK-SKU', 'Bilinmeyen', 1, 100)").bind(`oi-sku-${slug}`, row!.id, `E2E-${slug}`, `oi-none-${slug}`),
+    ]);
+    const detail = await j<any>(await admin(s, `/orders/${row!.id}`));
+    const lineOf = (name: string) => detail.items.find((i: any) => i.name === name);
+    expect(lineOf("E2E Ürün - Default")).toMatchObject({ variantId, productId: product.id, imageUrl: "https://img.test/first.jpg" });
+    expect(lineOf("Pazaryeri satırı")).toMatchObject({ productId: product.id, imageUrl: "https://img.test/first.jpg" });
+    expect(lineOf("Bilinmeyen")).toMatchObject({ productId: null, imageUrl: null });
+
     const jobs = await env.DB.prepare("SELECT kind, COUNT(*) AS n FROM outbox_jobs WHERE kind LIKE 'marketing.purchase.%' AND payload LIKE ?1 GROUP BY kind").bind(`%${row!.id}%`).all<{ kind: string; n: number }>();
     expect(Object.fromEntries(jobs.results.map((x) => [x.kind, x.n]))).toEqual({ "marketing.purchase.meta": 1, "marketing.purchase.ga4": 1 });
     const inv = await env.DB.prepare("SELECT total, reserved FROM inventory WHERE variant_id = ?1").bind(variantId).first<any>();

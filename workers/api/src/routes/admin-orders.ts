@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { addresses, auditLogs, customerConsents, customers, integrationConfigs, inventory, invoices, manualInvoices, orderItems, orders, paymentEvents, payments, productVariants, products, refunds, shipmentEvents, shipments, utmAttributions } from "@openshelf/db";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { addresses, auditLogs, productImages, customerConsents, customers, integrationConfigs, inventory, invoices, manualInvoices, orderItems, orders, paymentEvents, payments, productVariants, products, refunds, shipmentEvents, shipments, utmAttributions } from "@openshelf/db";
 import { InvalidTransitionError, enqueueJob, transitionOrder } from "@openshelf/core";
 import type { PaymentProvider, ShipmentInput, ShippingProvider } from "@openshelf/integration-sdk";
 import { HAND_DELIVERY_PROVIDER, HandDeliveryBody, ORDER_STATUSES, OrderAddressBody, orderPricesIncludeTax, OrderStatusBody, RefundBody, ShipmentBody, type OrderStatus } from "@openshelf/shared";
@@ -135,6 +135,32 @@ adminOrders.get("/orders/counts", requireRole("staff"), async (c) => {
   return c.json({ byStatus, total: rows.reduce((n, r) => n + r.n, 0) });
 });
 
+/**
+ * Product id + first photo for each order line, for thumbnails in the order detail. Lines are matched by variant id,
+ * or by SKU when the variant link is missing (e.g. a marketplace order for an unmapped product). Unmatched lines get nulls.
+ */
+async function lineProducts(db: AppEnv["Variables"]["db"], items: { variantId: string | null; sku: string }[]) {
+  const vids = [...new Set(items.map((i) => i.variantId).filter((v): v is string => !!v))];
+  const skus = [...new Set(items.filter((i) => !i.variantId).map((i) => i.sku).filter(Boolean))];
+  const byVariant = new Map<string, string>(); const bySku = new Map<string, string>();
+  if (vids.length || skus.length) {
+    const vs = await db.select({ id: productVariants.id, sku: productVariants.sku, productId: productVariants.productId }).from(productVariants)
+      .where(vids.length && skus.length ? or(inArray(productVariants.id, vids), inArray(productVariants.sku, skus)) : vids.length ? inArray(productVariants.id, vids) : inArray(productVariants.sku, skus));
+    for (const v of vs) { byVariant.set(v.id, v.productId); if (v.sku) bySku.set(v.sku, v.productId); }
+  }
+  const pids = [...new Set([...byVariant.values(), ...bySku.values()])];
+  const firstImage = new Map<string, string>();
+  if (pids.length) {
+    const imgs = await db.select({ productId: productImages.productId, mediaId: productImages.mediaId, url: productImages.url }).from(productImages)
+      .where(inArray(productImages.productId, pids)).orderBy(asc(productImages.position));
+    for (const i of imgs) if (!firstImage.has(i.productId)) { const u = i.mediaId ? `/media/${i.mediaId}` : i.url; if (u) firstImage.set(i.productId, u); }
+  }
+  return (i: { variantId: string | null; sku: string }) => {
+    const productId = (i.variantId ? byVariant.get(i.variantId) : undefined) ?? bySku.get(i.sku) ?? null;
+    return { productId, imageUrl: productId ? firstImage.get(productId) ?? null : null };
+  };
+}
+
 adminOrders.get("/orders/:id", requireRole("staff"), async (c) => {
   const db = c.get("db"); const id = c.req.param("id");
   const [o] = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
@@ -154,7 +180,8 @@ adminOrders.get("/orders/:id", requireRole("staff"), async (c) => {
     ...au.map((e) => ({ at: e.at, type: e.action, detail: e.meta, adminId: e.adminId })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   const { trackingToken: _t, ...order } = o;
-  return c.json({ ...order, isMock: pays.some((x) => x.isMock), items, payments: pays, shipments: ships, invoices: invs, refunds: refs, events });
+  const line = await lineProducts(db, items);
+  return c.json({ ...order, isMock: pays.some((x) => x.isMock), items: items.map((i) => ({ ...i, ...line(i) })), payments: pays, shipments: ships, invoices: invs, refunds: refs, events });
 });
 
 adminOrders.post("/orders/:id/status", requireRole("staff"), async (c) => {

@@ -107,7 +107,7 @@ Listeden bir siparişe tıklayınca ayrıntı sayfası açılır. Başlıkta sip
 
 | Kart | İçerik |
 |---|---|
-| **Ürünler** | Satırlar: ürün adı, SKU, adet, birim fiyat, satır toplamı ve en altta **Toplam**. |
+| **Ürünler** | Satırlar: ürünün ilk görseli, ürün adı, SKU, adet, birim fiyat, satır toplamı ve en altta **Toplam**. Ürün adına tıklayınca ürünün düzenleme sayfası açılır. Kataloğunuzla eşleşmeyen bir satırda (örn. eşlenmemiş bir pazaryeri ürünü) görsel yerine paket simgesi görünür. |
 | **Ödemeler** | Sağlayıcı (iyzico), durum (Bekliyor / Başarılı / Başarısız / İade edildi), tutar, tarih. Deneme modundaysa **DENEME** rozeti. |
 | **Kargolar** | Kargo firması, takip numarası, durum, etiket bağlantısı. |
 | **Bildirimler** | Bu sipariş için gönderilen e-posta/SMS kayıtları. Bkz. [Sipariş bildirimleri](/help/orders#siparis-bildirimleri). |

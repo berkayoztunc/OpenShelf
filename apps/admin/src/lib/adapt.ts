@@ -59,7 +59,7 @@ export const orderRowFromApi = (o: W): OrderRow => ({
 export const orderDetailFromApi = (o: W): OrderDetail => ({
   ...orderRowFromApi(o),
   customerName: [o.shippingAddress?.name, o.shippingAddress?.surname].filter(Boolean).join(" ") || undefined,
-  items: (o.items ?? []).map((i: W) => ({ id: i.id, title: i.name, sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice, total: i.unitPrice * i.quantity })),
+  items: (o.items ?? []).map((i: W) => ({ id: i.id, title: i.name, sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice, total: i.unitPrice * i.quantity, productId: i.productId ?? null, imageUrl: i.imageUrl ?? null })),
   payments: (o.payments ?? []).map((p: W) => ({ id: p.id, provider: p.provider, status: p.status, amount: p.amount, createdAt: iso(p.createdAt), isMock: p.isMock === true })),
   shipments: (o.shipments ?? []).map((s: W) => ({ id: s.id, provider: s.provider ?? undefined, carrier: s.carrier ?? undefined, trackingNumber: s.trackingNumber ?? undefined, status: s.status, labelUrl: s.labelUrl ?? undefined, trackingUrl: typeof s.trackingUrl === "string" && /^https:\/\//i.test(s.trackingUrl) ? s.trackingUrl : undefined, createdAt: iso(s.createdAt) })),
   invoices: (o.invoices ?? []).map((i: W) => ({ id: i.id, type: i.type, number: i.number ?? undefined, status: i.status, url: i.pdfUrl ?? undefined, createdAt: iso(i.createdAt), manual: !!i.manual })),
