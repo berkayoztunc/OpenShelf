@@ -3,6 +3,7 @@ import {
   categories, channelListings, channelPrices, channelProductSettings, inventory, inventoryMovements, orderItems, orders, outboxJobs, productImages, productMappings,
   productVariants, products, shipments, syncCursors,
 } from "@openshelf/db";
+import { namesLookUnrelated } from "@openshelf/shared";
 import type { MarketplaceCategory, MarketplaceOrder, MarketplaceProduct, MarketplaceProductVariant, MarketplaceProvider, MarketplaceStockUpdate } from "@openshelf/integration-sdk";
 import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import type { SQL } from "drizzle-orm";
@@ -380,6 +381,8 @@ async function resolveCategories(
  * re-run (retry, overlapping schedules) updates instead of duplicating.
  *  - match order: existing trendyol mapping (barcode) -> local variant barcode -> local sku == stockCode/barcode
  *  - matched: mapping + listing are linked; with sourceOfTruth "trendyol" stock, prices, content and active flag are overwritten
+ *  - a NEW link (no mapping yet) whose local product name shares no word with the Trendyol title is refused and reported in
+ *    `suspect`: a reused or mistyped barcode would otherwise push one product's price and stock onto another's listing
  *  - unmatched: created as DRAFT products when createMissing, otherwise skipped
  */
 export async function applyTrendyolProducts(
@@ -388,6 +391,8 @@ export async function applyTrendyolProducts(
     sourceOfTruth: "local" | "trendyol"; createMissing: boolean; dryRun: boolean; now?: Date; fetchCategories?: () => Promise<MarketplaceCategory[]>;
     /** collects products with at least one variant that matches nothing local (before anything is created) */
     missing?: Map<string, MissingProduct>;
+    /** collects barcode matches that were not linked because the names look unrelated */
+    suspect?: SuspectLink[];
   },
 ): Promise<Omit<ImportTotals, "pages">> {
   const t: Omit<ImportTotals, "pages"> = { contents: remote.length, variants: 0, linked: 0, created: 0, updated: 0, skipped: 0, stockChanged: 0, categories: 0 };
@@ -412,6 +417,9 @@ export async function applyTrendyolProducts(
   const vByBarcode = new Map<string, any>([...variantsById.values()].filter((v) => v.barcode).map((v) => [v.barcode, v]));
   const vBySku = new Map<string, any>([...variantsById.values()].map((v) => [v.sku, v]));
 
+  const productIds = uniq([...variantsById.values()].map((v) => v.productId as string));
+  const nameRows: any[] = (await Promise.all(chunks(productIds, CHUNK).map((c) => db.select({ id: products.id, nameTr: products.nameTr }).from(products).where(inArray(products.id, c))))).flat();
+  const nameOf = new Map<string, string>(nameRows.map((r) => [r.id, r.nameTr ?? ""]));
   const matchedIds = uniq([...variantsById.keys()]);
   const invRows: any[] = (await Promise.all(chunks(matchedIds, CHUNK).map((c) => db.select().from(inventory).where(inArray(inventory.variantId, c))))).flat();
   const invBy = new Map<string, any>(invRows.map((r) => [r.variantId, r]));
@@ -454,6 +462,14 @@ export async function applyTrendyolProducts(
   for (const { p, v } of all) {
     const local = mapByBarcode.has(v.barcode) ? variantsById.get(mapByBarcode.get(v.barcode).variantId)
       : vByBarcode.get(v.barcode) ?? (v.stockCode ? vBySku.get(v.stockCode) : undefined) ?? vBySku.get(v.barcode);
+    if (local && !mapByBarcode.has(v.barcode)) {
+      const localName = [nameOf.get(local.productId), local.title].filter(Boolean).join(" ");
+      if (namesLookUnrelated(localName, p.title)) {
+        t.skipped++;
+        opts.suspect?.push({ barcode: v.barcode, variantId: local.id, localName, remoteTitle: p.title });
+        continue;
+      }
+    }
     if (local) {
       t.linked++;
       if (opts.dryRun) continue;
@@ -495,6 +511,8 @@ export async function applyTrendyolProducts(
   return t;
 }
 
+export interface SuspectLink { barcode: string; variantId: string; localName: string; remoteTitle: string }
+
 /** An import counts as running while queued/running and younger than 30 minutes (a dead run must not block forever). */
 export const importRunning = (st: ImportStatus | null, now = Date.now()) =>
   !!st && (st.state === "queued" || st.state === "running") && now - Date.parse(st.startedAt) < 30 * 60_000;
@@ -534,7 +552,9 @@ export const importProducts: JobHandler = async (job, ctx) => {
     // a real import that creates missing products leaves nothing missing: only dry runs / link-only runs fill the report
     const imported = createMissing && !dryRun;
     const missing = imported ? undefined : new Map<string, MissingProduct>();
-    const r = await applyTrendyolProducts(ctx.db, page.products, { sourceOfTruth, createMissing, dryRun, fetchCategories: provider.fetchCategories?.bind(provider), missing });
+    const suspect: SuspectLink[] = [];
+    const r = await applyTrendyolProducts(ctx.db, page.products, { sourceOfTruth, createMissing, dryRun, fetchCategories: provider.fetchCategories?.bind(provider), missing, suspect });
+    if (suspect.length) await ctx.log("warn", "trendyol.import_products: barcode matches with unrelated names were not linked", { count: suspect.length, sample: suspect.slice(0, 10) });
     totals.pages++;
     for (const k of Object.keys(r) as (keyof typeof r)[]) totals[k] += r[k];
     const prevRep = job.payload?.cursor ? await loadMissingReport(ctx.db) : null;

@@ -11,7 +11,7 @@ const provider = (f: any, sot?: string) => factory.create(creds(sot), { fetch: f
 const ctxOf = (db: any, p: any) => ({ db, env: {}, getAdapter: async () => p, log: vi.fn(async () => {}) });
 
 const content = (id: number, variants: any[], extra: any = {}) => ({
-  contentId: id, productMainId: `MAIN${id}`, title: `Ürün Çiçeği ${id}`, description: "desc", brand: { id: 1, name: "Marka" }, category: { id: 2, name: "Giyim" },
+  contentId: id, productMainId: `MAIN${id}`, title: `Local Çiçeği ${id}`, description: "desc", brand: { id: 1, name: "Marka" }, category: { id: 2, name: "Giyim" },
   images: [{ url: "https://cdn.dsmcdn.com/a.jpg" }, { url: "http://insecure/b.jpg" }], variants, ...extra,
 });
 const variant = (barcode: string, qty: number, sale = 199.9, list = 249.9, extra: any = {}) => ({
@@ -54,6 +54,22 @@ describe("applyTrendyolProducts", () => {
     expect((await db.select().from(products))[0]!.nameTr).toBe("Local P1");
   });
 
+  it("refuses a NEW barcode link when the names share no word, reports it and creates nothing; existing mappings stay", async () => {
+    const { db, raw } = makeDb(); seedProduct(raw); seedVariants(raw);
+    const remote = [mapContent(content(1, [variant("BC1", 18, 1190, 1190)], { title: "Taşlı Makrome Kısa Askı" }))];
+    const suspect: any[] = [];
+    const r = await applyTrendyolProducts(db, remote, { sourceOfTruth: "local", createMissing: true, dryRun: false, suspect });
+    expect(r).toMatchObject({ linked: 0, created: 0, skipped: 1 });
+    expect(suspect).toEqual([expect.objectContaining({ barcode: "BC1", variantId: "v1", remoteTitle: "Taşlı Makrome Kısa Askı" })]);
+    expect(await db.select().from(productMappings)).toEqual([]);
+    expect((await db.select().from(products)).map((x: any) => x.id)).toEqual(["p1"]);
+    // a mapping the admin made on purpose is kept even when the names differ
+    await db.insert(productMappings).values({ id: "m1", variantId: "v1", provider: "trendyol", externalBarcode: "BC1", externalId: "1" });
+    const again: any[] = [];
+    expect(await applyTrendyolProducts(db, remote, { sourceOfTruth: "local", createMissing: false, dryRun: false, suspect: again })).toMatchObject({ linked: 1, skipped: 0 });
+    expect(again).toEqual([]);
+  });
+
   it("KDV: fills the product's rate from Trendyol only where it has none; new products get it too", async () => {
     const { db, raw } = makeDb(); seedProduct(raw); seedVariants(raw);
     await applyTrendyolProducts(db, [mapContent(content(1, [variant("BC1", 1, 1, 2, { vatRate: 10 })])), mapContent(content(7, [variant("NEW7", 1, 1, 2, { vatRate: 10 })]))], { sourceOfTruth: "local", createMissing: true, dryRun: false });
@@ -85,7 +101,7 @@ describe("applyTrendyolProducts", () => {
     expect(mv).toMatchObject({ variantId: "v1", reason: "trendyol_sync", delta: inv.total - 10 });
     const prices = await db.select().from(channelPrices).where(eq(channelPrices.variantId, "v1"));
     expect(prices.map((p) => [p.channel, p.price, p.compareAtPrice]).sort()).toEqual([["trendyol", 15000, 20000], ["website", 15000, 20000]]);
-    expect((await db.select().from(products))[0]).toMatchObject({ nameTr: "Ürün Çiçeği 1", brand: "Marka" });
+    expect((await db.select().from(products))[0]).toMatchObject({ nameTr: "Local Çiçeği 1", brand: "Marka" });
     expect((await db.select().from(productImages)).map((i) => i.url)).toEqual(["https://cdn.dsmcdn.com/a.jpg"]);
     expect((await db.select().from(channelListings).where(eq(channelListings.variantId, "v1")))[0]!.lastSyncedStock).toBe(5);
   });
@@ -106,7 +122,7 @@ describe("applyTrendyolProducts", () => {
     const r = await applyTrendyolProducts(db, rem, { sourceOfTruth: "local", createMissing: true, dryRun: false });
     expect(r).toMatchObject({ created: 2, linked: 0 });
     const p = (await db.select().from(products))[0]!;
-    expect(p).toMatchObject({ id: "ty-7", status: "draft", nameTr: "Ürün Çiçeği 7", slug: "urun-cicegi-7-7" });
+    expect(p).toMatchObject({ id: "ty-7", status: "draft", nameTr: "Local Çiçeği 7", slug: "local-cicegi-7-7" });
     expect(p.categoryId).toBeTruthy();
     expect((await db.select().from(productVariants)).map((v) => v.sku).sort()).toEqual(["S-NEW1", "S-NEW2"]);
     expect((await db.select().from(inventory).where(eq(inventory.variantId, "tyv-NEW1")))[0]!.total).toBe(4);

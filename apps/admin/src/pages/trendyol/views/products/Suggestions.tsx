@@ -27,6 +27,7 @@ export function SuggestionsCard() {
     },
     onError: (e) => toast.error(errMsg(e)),
   });
+  const safe = report?.suggestions.filter((s) => !s.suspect) ?? [];
   const list = (xs: string[]) => xs.slice(0, 6).join(", ") + (xs.length > 6 ? ` +${xs.length - 6}` : "");
   return (
     <Card title={t("trendyolviews.suggest.title")} testId="tdyv-suggest" actions={<Button size="sm" variant="secondary" loading={find.isPending} onClick={() => find.mutate()}>{t(report ? "trendyolviews.suggest.rerun" : "trendyolviews.suggest.run")}</Button>}>
@@ -38,12 +39,12 @@ export function SuggestionsCard() {
           {report.suggestions.length === 0 ? <p className="text-sm text-muted">{t("trendyolviews.suggest.none")}</p> : (
             <>
               <div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{t("trendyolviews.suggest.found", { n: report.suggestions.length })}</span>
-                <Button size="sm" loading={link.isPending} onClick={() => link.mutate(report.suggestions)}>{t("trendyolviews.suggest.confirmAll", { n: report.suggestions.length })}</Button></div>
+                {safe.length > 0 && <Button size="sm" loading={link.isPending} onClick={() => link.mutate(safe)}>{t("trendyolviews.suggest.confirmAll", { n: safe.length })}</Button>}</div>
               <ul className="divide-y divide-line rounded-xl border border-line">
                 {report.suggestions.map((s) => (
                   <li key={s.variantId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
                     <span className="min-w-0"><span className="block truncate font-medium">{s.label}</span><span className="block truncate text-xs text-muted"><span className="font-mono">{s.barcode}</span> · {s.title} · {t(`trendyolviews.suggest.by.${s.by}`)}</span></span>
-                    <span className="flex items-center gap-2"><Badge tone={TONE[s.status]}>{t(`trendyolviews.suggest.status.${s.status}`)}</Badge>
+                    <span className="flex items-center gap-2">{s.suspect && <Badge tone="danger">{t("trendyolviews.suggest.suspect")}</Badge>}<Badge tone={TONE[s.status]}>{t(`trendyolviews.suggest.status.${s.status}`)}</Badge>
                       <Button size="sm" variant="secondary" disabled={link.isPending} onClick={() => link.mutate([s])}>{t("trendyolviews.suggest.confirm")}</Button></span>
                   </li>
                 ))}
@@ -52,6 +53,7 @@ export function SuggestionsCard() {
           )}
           <ul className="space-y-1 text-xs text-muted">
             {report.conflicts.length > 0 && <li className="text-warn">{t("trendyolviews.suggest.conflicts", { list: list(report.conflicts.map((c) => c.barcode)) })}</li>}
+            {(report.suspectMappings ?? []).map((m) => <li key={m.variantId} className="text-danger">{t("trendyolviews.suggest.suspectMapping", { barcode: m.barcode, local: m.label, remote: m.title })}</li>)}
             {report.staleMappings.length > 0 && <li className="text-warn">{t("trendyolviews.suggest.stale", { list: list(report.staleMappings.map((s) => s.barcode)) })}</li>}
             {report.unmatchedRemote.length > 0 && <li>{t("trendyolviews.suggest.unmatchedRemote", { n: report.unmatchedRemote.length })}</li>}
             {report.unmatchedLocal.length > 0 && <li>{t("trendyolviews.suggest.unmatchedLocal", { n: report.unmatchedLocal.length })}</li>}

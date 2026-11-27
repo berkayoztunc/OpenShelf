@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { remoteVariants, suggestMatches, type LocalVariant } from "@openshelf/shared";
+import { namesLookUnrelated, remoteVariants, suggestMatches, type LocalVariant } from "@openshelf/shared";
 import { clearSettingsCache } from "../src/lib/settings";
 import { admin, ensureOwner, j, loginAs, type Session } from "./helpers";
 
@@ -33,6 +33,26 @@ describe("suggestMatches (pure)", () => {
     expect(r.staleMappings.map((x) => x.variantId)).toEqual(["c"]);
     expect(r.unmatchedRemote.map((x) => x.barcode)).not.toContain("111");
   });
+  it("flags names that share no word: suspect suggestions sort last, wrongly linked mappings are reported", () => {
+    const rem = remoteVariants([
+      { title: "Taşlı Makrome Kısa Askı", variants: [{ barcode: "546" }] },
+      { title: "Makrome Kısa Askı", variants: [{ barcode: "534" }] },
+      { title: "Inbox Zero Laptop Çantası", variants: [{ barcode: "545" }] },
+    ], []);
+    const r = suggestMatches(rem, [
+      local({ variantId: "charm", label: "my bag charm don't touch - Kırmızı", mappedBarcode: "546" }),
+      local({ variantId: "mak", label: "Makrome Kısa Askı-Sarı", mappedBarcode: "534" }),
+      local({ variantId: "plum", label: "Uniq Plum", barcode: "545" }),
+    ]);
+    expect(r.suspectMappings).toEqual([{ variantId: "charm", label: "my bag charm don't touch - Kırmızı", barcode: "546", title: "Taşlı Makrome Kısa Askı" }]);
+    expect(r.suggestions.map((s) => [s.variantId, s.suspect])).toEqual([["plum", true]]);
+  });
+  it("namesLookUnrelated ignores case, Turkish letters and punctuation; one shared word is enough", () => {
+    expect(namesLookUnrelated("TAŞLI makrome", "Tasli Askı")).toBe(false);
+    expect(namesLookUnrelated("Don't Touch My Bag Charm", "my bag charm dont touch")).toBe(false);
+    expect(namesLookUnrelated("Uniq Plum", "Inbox Zero Laptop Çantası")).toBe(true);
+    expect(namesLookUnrelated("", "Anything")).toBe(false);
+  });
 });
 
 let owner: Session; let staff: Session;
@@ -53,7 +73,7 @@ describe("GET /trendyol/match-suggestions", () => {
     const r = await admin(owner, "/trendyol/match-suggestions");
     expect(r.status).toBe(200);
     const b = await j<any>(r);
-    for (const k of ["suggestions", "unmatchedRemote", "unmatchedLocal", "staleMappings", "conflicts"]) expect(Array.isArray(b[k])).toBe(true);
+    for (const k of ["suggestions", "unmatchedRemote", "unmatchedLocal", "staleMappings", "conflicts", "suspectMappings"]) expect(Array.isArray(b[k])).toBe(true);
     expect(b.counts.remote).toBeGreaterThanOrEqual(0);
     expect((await env.DB.prepare("SELECT COUNT(*) n FROM product_mappings").first<{ n: number }>())!.n).toBe(before!.n);
   });

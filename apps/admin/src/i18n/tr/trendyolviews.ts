@@ -653,6 +653,8 @@ export const trendyolviews = {
   "trendyolviews.suggest.stale": "Trendyol'da olmayan bir barkoda bağlı: {list}",
   "trendyolviews.suggest.unmatchedRemote": "{n} Trendyol ürününün yerel karşılığı yok",
   "trendyolviews.suggest.unmatchedLocal": "{n} yerel varyant Trendyol'da yok",
+  "trendyolviews.suggest.suspect": "İsimler uyuşmuyor",
+  "trendyolviews.suggest.suspectMapping": "Yanlış ürüne bağlı olabilir: {barcode} burada \"{local}\", Trendyol'da \"{remote}\". Bağlantıyı kontrol edin; yanlışsa silin, aksi halde bu ürünün fiyatı ve stoku diğer ilana gider.",
   "trendyolviews.suggest.truncated": "Büyük katalogun yalnızca ilk bölümü karşılaştırıldı.",
   "trendyolviews.reject.reason": "Reddedildi: {reason}",
 } satisfies Record<string, string>;

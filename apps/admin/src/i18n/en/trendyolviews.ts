@@ -653,6 +653,8 @@ export const trendyolviews = {
   "trendyolviews.suggest.stale": "Linked to a barcode that is not on Trendyol: {list}",
   "trendyolviews.suggest.unmatchedRemote": "{n} Trendyol listing(s) have no local variant",
   "trendyolviews.suggest.unmatchedLocal": "{n} local variant(s) are not on Trendyol",
+  "trendyolviews.suggest.suspect": "Names differ",
+  "trendyolviews.suggest.suspectMapping": "May be linked to the wrong product: {barcode} is \"{local}\" here and \"{remote}\" on Trendyol. Check the mapping and delete it if wrong, otherwise this product's price and stock go to the other listing.",
   "trendyolviews.suggest.truncated": "Only the first part of a large catalog was compared.",
   "trendyolviews.reject.reason": "Rejected: {reason}",
 } satisfies Record<string, string>;
