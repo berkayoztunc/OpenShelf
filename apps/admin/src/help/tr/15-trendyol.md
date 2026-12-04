@@ -50,7 +50,7 @@ Entegrasyon ekranındaki **Ortam** alanı iki değer alır: **Production** (vars
 
 **Yalnızca web sitesi mi, senkron mu?** Her ürünün bir anahtarı vardır:
 
-* **Senkron:** Ürünün stoğu tek havuzdur ve Trendyol'a gönderilir. Web sitesinde ya da Trendyol'da satış olduğunda, bir Trendyol siparişi iptal edildiğinde veya stoğu elle değiştirdiğinizde yeni adet birkaç dakika içinde Trendyol'a gider. Ayrıca her 15 dakikada bir, gönderilen adet ile buradaki adet karşılaştırılır ve fark varsa düzeltilir.
+* **Senkron:** Ürünün stoğu tek havuzdur ve Trendyol'a gönderilir. Web sitesinde ya da Trendyol'da satış olduğunda, bir Trendyol siparişi iptal ya da iade edildiğinde veya stoğu elle değiştirdiğinizde yeni adet birkaç dakika içinde Trendyol'a gider. İptal ya da iade edilen Trendyol siparişinin stoğu bir kez geri eklenir (iade gelen ürün tekrar satılamayacaksa stoğu elle düşürün). Ayrıca her 15 dakikada bir, son gönderilen stok ve fiyat buradakilerle karşılaştırılır ve fark varsa yeniden gönderilir.
 * **Yalnızca web sitesi:** Trendyol'a stok ya da fiyat gönderilmez. Aynı barkod Trendyol'da satılsa bile o satış buradaki stoğu düşürmez.
 
 Anahtarı ilk kez açtığınızda varyantlar [barkodlarıyla](term:barcode) Trendyol'a bağlanır. Barkodu olmayan varyant bağlanamaz; önce ürün sayfasında barkodu girin. Listede birden çok ürünü işaretleyip toplu olarak açıp kapatabilirsiniz.

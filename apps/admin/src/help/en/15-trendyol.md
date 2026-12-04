@@ -50,7 +50,7 @@ The **Sync control** tab manages every product's relationship with Trendyol on o
 
 **Website only or synced?** Every product has a switch:
 
-* **Synced:** The product's stock is one shared pool and is sent to Trendyol. When a sale happens on the website or on Trendyol, when a Trendyol order is cancelled or when you change stock by hand, the new quantity reaches Trendyol within a few minutes. In addition, every 15 minutes the quantity last sent is compared with the quantity here and any difference is corrected.
+* **Synced:** The product's stock is one shared pool and is sent to Trendyol. When a sale happens on the website or on Trendyol, when a Trendyol order is cancelled or returned or when you change stock by hand, the new quantity reaches Trendyol within a few minutes. A cancelled or returned Trendyol order puts its stock back once (if a returned item cannot be sold again, lower the stock by hand). In addition, every 15 minutes the stock and price last sent are compared with the ones here and any difference is sent again.
 * **Website only:** No stock or price is sent to Trendyol. Even if the same barcode sells on Trendyol, that sale does not take stock here.
 
 The first time you turn the switch on, variants are linked to Trendyol by their [barcode](term:barcode). A variant without a barcode cannot be linked; enter the barcode on the product page first. You can tick several products in the list and switch them in bulk.

@@ -65,15 +65,20 @@ async function loadStockRows(db: any, variantIds?: string[]) {
   return listings.map((l) => {
     const i: any = iM.get(l.variantId), v: any = vM.get(l.variantId), m: any = mM.get(l.variantId), pr: any = pM.get(l.variantId);
     const available = Math.max(0, (i?.total ?? 0) - (i?.reserved ?? 0) - (i?.safetyStock ?? 0));
+    const priceMinor = pr && !remotePriced.has(v?.productId) ? (pr.price as number) : null;
     return {
       variantId: l.variantId as string, sku: (m?.externalSku ?? v?.sku) as string | undefined,
       barcode: (m?.externalBarcode ?? v?.barcode ?? undefined) as string | undefined,
-      available, price: pr && !remotePriced.has(v?.productId) ? (pr.price as number) / 100 : undefined, lastSyncedStock: (l.lastSyncedStock ?? null) as number | null,
+      available, price: priceMinor != null ? priceMinor / 100 : undefined, priceMinor,
+      lastSyncedStock: (l.lastSyncedStock ?? null) as number | null, lastSyncedPrice: (l.lastSyncedPrice ?? null) as number | null,
     };
   });
 }
 
-/** payload: { variantIds?: string[], stockOnly?: boolean } ; duplicates collapse, stockOnly skips unchanged stock. */
+/**
+ * payload: { variantIds?: string[], stockOnly?: boolean } ; duplicates collapse. `stockOnly` (the sweep) sends only rows that differ
+ * from what Trendyol last accepted: stock, or a locally managed price. So a missed or rejected price push is retried, not forgotten.
+ */
 export const stockPush: JobHandler = async (job, ctx) => {
   const provider = await getProvider(ctx);
   if (!provider) { await ctx.log("info", "trendyol.stock_push: trendyol not enabled"); return; }
@@ -81,7 +86,7 @@ export const stockPush: JobHandler = async (job, ctx) => {
     ? [...new Set<string>(job.payload.variantIds)] : undefined;
   if (requested && requested.length === 0) return;
   let rows = await loadStockRows(ctx.db, requested);
-  if (job.payload?.stockOnly) rows = rows.filter((r) => r.lastSyncedStock !== r.available);
+  if (job.payload?.stockOnly) rows = rows.filter((r) => r.lastSyncedStock !== r.available || (r.priceMinor != null && r.lastSyncedPrice !== r.priceMinor));
   if (!rows.length) return;
 
   const now = new Date();
@@ -101,7 +106,7 @@ export const stockPush: JobHandler = async (job, ctx) => {
       const itemFailed = bad.has(r.barcode!);
       await ctx.db.update(channelListings).set(itemFailed
         ? { lastError: (res.errors ?? []).find((e) => e.startsWith(`${r.barcode}:`))?.slice(0, 300) ?? "failed" }
-        : { lastSyncedStock: r.available, lastSyncedAt: now, lastError: null })
+        : { lastSyncedStock: r.available, lastSyncedPrice: r.priceMinor, lastSyncedAt: now, lastError: null })
         .where(and(eq(channelListings.variantId, r.variantId), eq(channelListings.channel, CHANNEL)));
     }
     if (!res.ok && res.errors?.length) failed = res.errors[0];
@@ -144,21 +149,25 @@ function rawStmt(db: any, q: SQL) {
   return { _prepare: () => ({ stmt, getQuery: () => ({ sql: built.sql, params: built.params }), mapResult: (r: unknown) => r }) };
 }
 
+/** Movement reasons that give a Trendyol sale's stock back. One per order + variant across BOTH, so cancel-then-return never restocks twice. */
+const RESTOCK_REASONS = ["trendyol_cancel", "trendyol_return"] as const;
+type RestockReason = (typeof RESTOCK_REASONS)[number];
+
 /**
- * A Trendyol order that we imported (and took stock for) was cancelled: put the stock back, once. Guarded by the movement log
- * (`trendyol_cancel` per order + variant) inside the batch, so a retry or a concurrent run cannot restock twice.
+ * A Trendyol order that we imported (and took stock for) was cancelled or returned: put the stock back, once. Guarded by the movement
+ * log (`trendyol_cancel` / `trendyol_return` per order + variant) inside the batch, so a retry or a concurrent run cannot restock twice.
  */
-async function restockCancelledOrder(db: any, orderId: string): Promise<number> {
+async function restockOrder(db: any, orderId: string, reason: RestockReason): Promise<number> {
   const moves: any[] = await db.select().from(inventoryMovements).where(and(eq(inventoryMovements.refType, "order"), eq(inventoryMovements.refId, orderId)));
-  const done = new Set(moves.filter((m) => m.reason === "trendyol_cancel").map((m) => m.variantId as string));
+  const done = new Set(moves.filter((m) => (RESTOCK_REASONS as readonly string[]).includes(m.reason)).map((m) => m.variantId as string));
   const back = new Map<string, number>();
   for (const m of moves) if (m.reason === "trendyol_sale" && !done.has(m.variantId)) back.set(m.variantId, (back.get(m.variantId) ?? 0) - (m.delta as number));
   const stmts: unknown[] = [];
   for (const [variantId, qty] of back) {
     if (qty <= 0) continue;
-    const notYet = sql`NOT EXISTS (SELECT 1 FROM inventory_movements WHERE ref_type = 'order' AND ref_id = ${orderId} AND variant_id = ${variantId} AND reason = 'trendyol_cancel')`;
+    const notYet = sql`NOT EXISTS (SELECT 1 FROM inventory_movements WHERE ref_type = 'order' AND ref_id = ${orderId} AND variant_id = ${variantId} AND reason IN ('trendyol_cancel', 'trendyol_return'))`;
     stmts.push(db.update(inventory).set({ total: sql`${inventory.total} + ${qty}`, updatedAt: new Date() }).where(and(eq(inventory.variantId, variantId), notYet)));
-    stmts.push(rawStmt(db, sql`INSERT INTO inventory_movements (variant_id, delta, reason, ref_type, ref_id) SELECT ${variantId}, ${qty}, 'trendyol_cancel', 'order', ${orderId} WHERE ${notYet}`));
+    stmts.push(rawStmt(db, sql`INSERT INTO inventory_movements (variant_id, delta, reason, ref_type, ref_id) SELECT ${variantId}, ${qty}, ${reason}, 'order', ${orderId} WHERE ${notYet}`));
   }
   if (stmts.length) await db.batch(stmts as [any, ...any[]]);
   return stmts.length / 2;
@@ -172,11 +181,14 @@ export async function importTrendyolOrder(db: any, o: MarketplaceOrder, newId: (
   const existing = (await db.select().from(orders).where(and(eq(orders.source, CHANNEL), eq(orders.externalOrderId, o.externalId))).limit(1))[0];
   if (existing) {
     if (existing.status !== o.status) await db.update(orders).set({ status: o.status, updatedAt: new Date() }).where(eq(orders.id, existing.id));
-    if (o.status === "cancelled" && (await restockCancelledOrder(db, existing.id)) > 0 && fx) fx.stockChanged = true;
+    const reason: RestockReason | null = o.status === "cancelled" ? "trendyol_cancel" : o.status === "refunded" ? "trendyol_return" : null;
+    if (reason && (await restockOrder(db, existing.id, reason)) > 0 && fx) fx.stockChanged = true;
     await upsertTrendyolShipment(db, existing.id, o);
     return "duplicate";
   }
   if (o.status === "cancelled") return "duplicate"; // never seen + already cancelled: nothing to reserve or import
+  // never seen + already returned: keep the order for reporting, but the goods are back, so no stock is taken
+  const takesStock = o.status !== "refunded";
   const id = newId();
   // Resolve variants first (reads), then write everything in ONE atomic db.batch: order + items + stock decrements + movements.
   // The unique (source, external_order_id) index makes the order insert fail on a concurrent/replayed import, which rolls the
@@ -203,7 +215,7 @@ export async function importTrendyolOrder(db: any, o: MarketplaceOrder, newId: (
   ];
   for (const { idx, l, variantId } of lines) {
     stmts.push(db.insert(orderItems).values({ id: `${id}:${idx}`, orderId: id, variantId, sku: l.sku, name: l.name ?? l.sku, quantity: l.quantity, unitPrice: l.unitPrice }));
-    if (!variantId || off.has(variantId)) continue; // unmapped, or website-only (separate stock)
+    if (!takesStock || !variantId || off.has(variantId)) continue; // already returned, unmapped, or website-only (separate stock)
     if (fx) fx.stockChanged = true;
     stmts.push(db.update(inventory).set({ total: sql`${inventory.total} - ${l.quantity}`, updatedAt: now }).where(eq(inventory.variantId, variantId)));
     stmts.push(db.insert(inventoryMovements).values({ variantId, delta: -l.quantity, reason: "trendyol_sale", refType: "order", refId: id }));

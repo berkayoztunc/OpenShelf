@@ -141,6 +141,8 @@ export const channelPrices = sqliteTable("channel_prices", {
 export const channelListings = sqliteTable("channel_listings", {
   variantId: text("variant_id").notNull(), channel: text("channel").notNull(), enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
   externalId: text("external_id"), lastSyncedStock: integer("last_synced_stock"), lastSyncedAt: integer("last_synced_at", { mode: "timestamp" }), lastError: text("last_error"),
+  /** sale price (minor units) last accepted by the marketplace; null = price not sent by us (not set, or it follows the marketplace) */
+  lastSyncedPrice: integer("last_synced_price"),
 }, (t) => ({ pk: primaryKey({ columns: [t.variantId, t.channel] }) }));
 /** Per product marketplace sync preferences. A product is "synced" when its variants have enabled channel_listings; this row only
  *  says where content (title, description, photos, brand) and price come from: local = edited here, remote = follows the marketplace. */

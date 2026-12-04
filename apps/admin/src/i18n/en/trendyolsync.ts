@@ -44,7 +44,7 @@ export const trendyolsync = {
   "trendyolsync.action.pullStock": "Take stock from Trendyol",
   "trendyolsync.pullStock.title": "Replace stock with Trendyol's numbers?",
   "trendyolsync.pullStock.message": "For the synced variants of the selected products, the sellable stock here is replaced with Trendyol's quantity. The change is written to the stock ledger. This is a one-off correction; afterwards stock is managed here again.",
-  "trendyolsync.intro": "Pick which products stay in sync with Trendyol and which sell on the website only. Synced products share one stock pool: after a website or Trendyol sale, a cancellation or a manual change, the new quantity is sent to Trendyol. Per product you decide where content and price come from.",
+  "trendyolsync.intro": "Pick which products stay in sync with Trendyol and which sell on the website only. Synced products share one stock pool: after a website or Trendyol sale, a cancellation, a return or a manual change, the new quantity is sent to Trendyol. Per product you decide where content and price come from.",
   "trendyolsync.stat.synced": "Synced products",
   "trendyolsync.stat.synced.hint": "Stock is sent to Trendyol",
   "trendyolsync.stat.websiteOnly": "Website only",

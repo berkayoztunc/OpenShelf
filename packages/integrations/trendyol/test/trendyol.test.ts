@@ -214,9 +214,25 @@ describe("trendyol.stock_push", () => {
     ]);
     const l = await db.select().from(channelListings).where(eq(channelListings.variantId, "v1"));
     expect(l[0]!.lastSyncedStock).toBe(8);
+    expect(l[0]!.lastSyncedPrice).toBe(10990);
     // stockOnly skips unchanged
     await jobHandlers["trendyol.stock_push"]!({ id: "j", kind: "k", payload: { variantIds: ["v1", "v2"], stockOnly: true }, attempts: 0 }, ctx);
     expect(bodies).toHaveLength(1);
+  });
+  it("sweep re-sends a price that changed without a push (stock unchanged)", async () => {
+    const { db, raw } = makeDb(); seedVariants(raw);
+    const bodies: any[] = [];
+    const f = vi.fn(async (_u: string, init?: any) => {
+      if (init?.method === "POST") { bodies.push(JSON.parse(init.body)); return json({ batchRequestId: "b1" }); }
+      return json({ status: "COMPLETED", items: [] });
+    });
+    const ctx = ctxOf(db, provider(f));
+    await jobHandlers["trendyol.stock_push"]!({ id: "j", kind: "k", payload: {}, attempts: 0 }, ctx);
+    expect(bodies).toHaveLength(1);
+    raw.prepare("UPDATE channel_prices SET price = 12000 WHERE variant_id = 'v1' AND channel = 'trendyol'").run();
+    await jobHandlers["trendyol.stock_push"]!({ id: "j", kind: "k", payload: { stockOnly: true }, attempts: 0 }, ctx);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].items).toEqual([{ barcode: "BC1", quantity: 8, salePrice: 120, listPrice: 120 }]);
   });
   it("drift helper", () => {
     const d = computeStockDrift([

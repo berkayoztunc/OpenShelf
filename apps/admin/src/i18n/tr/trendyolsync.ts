@@ -44,7 +44,7 @@ export const trendyolsync = {
   "trendyolsync.action.pullStock": "Stoku Trendyol'dan al",
   "trendyolsync.pullStock.title": "Stok Trendyol'daki sayılarla değiştirilsin mi?",
   "trendyolsync.pullStock.message": "Seçili ürünlerin senkron varyantlarında buradaki satılabilir stok, Trendyol'daki adetle değiştirilir. Değişiklik stok defterine yazılır. Bu tek seferlik bir düzeltmedir; sonrasında stok yine buradan yönetilir.",
-  "trendyolsync.intro": "Hangi ürünlerin Trendyol ile senkron kalacağını, hangilerinin yalnızca web sitesinde satılacağını buradan seçin. Senkron ürünlerde stok tek havuzdur: web sitesi ya da Trendyol satışı, iptal ve elle değişiklikten sonra yeni adet Trendyol'a gönderilir. İçerik ve fiyatın nereden geleceğini ürün bazında belirleyebilirsiniz.",
+  "trendyolsync.intro": "Hangi ürünlerin Trendyol ile senkron kalacağını, hangilerinin yalnızca web sitesinde satılacağını buradan seçin. Senkron ürünlerde stok tek havuzdur: web sitesi ya da Trendyol satışı, iptal, iade ve elle değişiklikten sonra yeni adet Trendyol'a gönderilir. İçerik ve fiyatın nereden geleceğini ürün bazında belirleyebilirsiniz.",
   "trendyolsync.stat.synced": "Senkron ürün",
   "trendyolsync.stat.synced.hint": "Stoğu Trendyol'a gönderilenler",
   "trendyolsync.stat.websiteOnly": "Yalnızca web sitesi",

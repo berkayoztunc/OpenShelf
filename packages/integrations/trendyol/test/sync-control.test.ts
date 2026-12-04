@@ -55,6 +55,29 @@ describe("cancelled Trendyol order", () => {
     await importTrendyolOrder(db, order("1", "cancelled"));
     expect(total()).toBe(10);
   });
+  it("a returned order puts the stock back exactly once", async () => {
+    const { db, raw, total } = setup();
+    await importTrendyolOrder(db, order("1", "paid"));
+    const fx = { stockChanged: false };
+    await importTrendyolOrder(db, order("1", "refunded"), undefined, fx);
+    expect(total()).toBe(10); expect(fx.stockChanged).toBe(true);
+    await importTrendyolOrder(db, order("1", "refunded"));
+    expect(total()).toBe(10);
+    expect((raw.prepare("SELECT COUNT(*) AS n FROM inventory_movements WHERE reason = 'trendyol_return'").get() as any).n).toBe(1);
+  });
+  it("cancel and return of the same order never restock twice", async () => {
+    const { db, total } = setup();
+    await importTrendyolOrder(db, order("1", "paid"));
+    await importTrendyolOrder(db, order("1", "cancelled"));
+    await importTrendyolOrder(db, order("1", "refunded"));
+    expect(total()).toBe(10);
+  });
+  it("an order first seen as already returned is kept but takes no stock", async () => {
+    const { db, raw, total } = setup(); const fx = { stockChanged: false };
+    expect(await importTrendyolOrder(db, order("1", "refunded"), undefined, fx)).toBe("imported");
+    expect(total()).toBe(10); expect(fx.stockChanged).toBe(false);
+    expect((raw.prepare("SELECT COUNT(*) AS n FROM orders").get() as any).n).toBe(1);
+  });
   it("reconcile job queues a stock push after a cancellation", async () => {
     const { db, raw } = setup();
     await importTrendyolOrder(db, order("1", "paid"));
