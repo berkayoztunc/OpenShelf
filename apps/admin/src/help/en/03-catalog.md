@@ -121,6 +121,7 @@ The system keeps three numbers for each variant:
 | Cancelling a paid order (before shipping) | The units are **added back** to stock ("return/restore"). |
 | Setting an order to **Refunded** | Stock is **not increased automatically**; if the product came back to you, you need to correct the stock by hand. |
 | Order from Trendyol | Deducted from total stock ("Trendyol sale"). |
+| Trendyol order cancelled or returned | The units are **added back** once ("Trendyol cancel" / "Trendyol return"). |
 | Manual adjustment | Changes by the increase/decrease you make. |
 
 > [!NOTE]
@@ -138,7 +139,9 @@ Total stock cannot be reduced below the reserved quantity: you will get a "stock
 
 ### What is the stock ledger? {#stok-defteri-nedir}
 
-Every stock movement (sale, restore, manual adjustment, Trendyol sale) is kept in the system as an **unchangeable record**: which variant, how many units, for what reason, and when. This is called the [stock ledger](term:ledger). It exists to answer the question "why is the stock like this?" at stock-count time. Your manual adjustments also appear in the **Audit log** (who, when, why). At present the panel has no separate stock ledger screen.
+Every stock movement (sale, restore, manual adjustment, Trendyol sale, cancel and return, stock taken from Trendyol) is kept in the system as an **unchangeable record**: which variant, how many units, for what reason, and when. This is called the [stock ledger](term:ledger). It exists to answer the question "why is the stock like this?" at stock-count time. Your manual adjustments also appear in the **Audit log** (who, when, why).
+
+**Stock history screen.** Open **Stock history** in the **Catalog** menu (or the **Stock history** link next to a variant's stock on the product page). Each row shows when the change happened, the product and SKU, the change (green `+`, red `−`), the **stock after** the change, the reason and the order behind it (click to open) or the note of a manual change. Filter by product, reason, direction (added / removed) and dates. The tiles above the list add up what came in, what went out and the net change for your filter; with a product picked you also see its stock right now. Reading the **Stock after** column from bottom to top shows how the stock got to today's number.
 
 On the **Dashboard**, the **Low stock** card lists variants whose sellable quantity has dropped to 5 or below. There is also a **Stock drift** card, which shows cases where the reserved quantity does not match the records; if you see such an entry, report it to your support team or developer.
 

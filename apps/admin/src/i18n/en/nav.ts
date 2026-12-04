@@ -24,6 +24,7 @@ export const nav = {
   "nav.integrationEvents": "Integration events",
   "nav.security": "Users & security",
   "nav.audit": "Audit log",
+  "nav.stockMovements": "Stock history",
   "nav.data": "Data export / import",
   "nav.help": "Help & guide",
   "nav.crumb.home": "Home",

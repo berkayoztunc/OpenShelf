@@ -16,7 +16,7 @@ describe("sidebar structure", () => {
     expect(NAV_GROUPS.map((g) => [g.id, g.items.map((i) => i.to)])).toEqual([
       ["home", ["/"]],
       ["sales", ["/orders", "/order-board", "/customers", "/invoices", "/shipments", "/coupons", "/profit"]],
-      ["catalog", ["/products", "/categories", "/media", "/storefront"]],
+      ["catalog", ["/products", "/categories", "/stock-movements", "/media", "/storefront"]],
       ["communication", ["/campaigns", "/emails", "/sms"]],
       ["channels", ["/trendyol", "/geliver", "/efaturam"]],
       ["integrations", ["/integrations", "/integration-events", "/mock-inbox"]],

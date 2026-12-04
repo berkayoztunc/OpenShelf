@@ -137,7 +137,8 @@ export default function ProductEdit() {
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     {v.id ? (
                       <p className="flex flex-wrap items-center gap-x-1 text-sm">{t("catalog.variants.stock")} <strong>{v.stock?.total ?? 0}</strong> <span className="text-muted">{t("catalog.variants.reserved", { n: v.stock?.reserved ?? 0 })}</span><HelpTip id="catalog.stock" />
-                        <Button size="sm" variant="secondary" className="ml-3" onClick={() => setAdjust(v)}>{t("catalog.variants.adjust")}</Button></p>
+                        <Button size="sm" variant="secondary" className="ml-3" onClick={() => setAdjust(v)}>{t("catalog.variants.adjust")}</Button>
+                        {id && <Link to={`/stock-movements?productId=${id}`} className="ml-2 text-xs text-muted underline-offset-2 hover:text-ink hover:underline">{t("stock.productLink")}</Link>}</p>
                     ) : <TextField label={t("catalog.variants.initialStock.label")} help="catalog.initialStock" hint={t("catalog.variants.initialStock.hint")} type="number" min={0} value={v.initialStock} onChange={(e) => setV(i, { initialStock: e.target.value })} className="max-w-32" />}
                     {f.variants.length > 1 && !v.id && <Button size="sm" variant="ghost" onClick={() => setF({ ...f, variants: f.variants.filter((_, j) => j !== i) })}>{t("catalog.variants.remove")}</Button>}
                   </div>

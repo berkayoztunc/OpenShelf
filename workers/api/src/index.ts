@@ -15,6 +15,7 @@ import { adminMedia, mediaPublic } from "./routes/media";
 import { adminHelp } from "./routes/admin-help";
 import { imgProxy } from "./routes/imgproxy";
 import { adminCatalog } from "./routes/admin-catalog";
+import { adminStock } from "./routes/admin-stock";
 import { adminOrders } from "./routes/admin-orders";
 import { adminData } from "./routes/admin-data";
 import { store } from "./routes/store";
@@ -76,6 +77,7 @@ admin.route("/", adminAuth);
 admin.route("/", mockAdmin); // before adminSettings: owner-only PUT /settings/system wins over the generic group route
 admin.route("/", adminSettings);
 admin.route("/", adminCatalog);
+admin.route("/", adminStock);
 admin.route("/", adminSeo);
 admin.route("/", adminOrders);
 admin.route("/", adminData);

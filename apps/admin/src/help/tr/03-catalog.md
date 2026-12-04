@@ -121,6 +121,7 @@ Sistem her varyant için üç sayı tutar:
 | Ödenmiş siparişi iptal etme (kargolanmadan) | Adetler stoğa **geri eklenir** ("iade/geri alma"). |
 | Siparişi **İade edildi** yapma | Stok **otomatik artmaz**; ürün size döndüyse stoğu elle düzeltmeniz gerekir. |
 | Trendyol'dan gelen sipariş | Toplam stoktan düşer ("Trendyol satışı"). |
+| Trendyol siparişi iptal ya da iade edildi | Adetler stoğa bir kez **geri eklenir** ("Trendyol iptali" / "Trendyol iadesi"). |
 | Elle düzeltme | Yaptığınız artış/azalış kadar değişir. |
 
 > [!NOTE]
@@ -138,7 +139,9 @@ Toplam stok, ayrılmış adetin altına düşürülemez: "Stok, ayrılmış mikt
 
 ### Stok defteri nedir?
 
-Her stok hareketi (satış, geri alma, elle düzeltme, Trendyol satışı) sistemde **değiştirilemez bir kayıt** olarak tutulur: hangi varyant, kaç adet, hangi nedenle, ne zaman. Buna [stok defteri](term:ledger) denir. Sayımda "stok neden böyle?" sorusunu cevaplamak içindir. Elle düzeltmeleriniz ayrıca **Denetim kaydı**'nda (kim, ne zaman, neden) görünür. Şu an panelde ayrı bir stok defteri ekranı yoktur.
+Her stok hareketi (satış, geri alma, elle düzeltme, Trendyol satışı, iptali ve iadesi, Trendyol'dan alınan stok) sistemde **değiştirilemez bir kayıt** olarak tutulur: hangi varyant, kaç adet, hangi nedenle, ne zaman. Buna [stok defteri](term:ledger) denir. Sayımda "stok neden böyle?" sorusunu cevaplamak içindir. Elle düzeltmeleriniz ayrıca **Denetim kaydı**'nda (kim, ne zaman, neden) görünür.
+
+**Stok hareketleri ekranı.** **Katalog** menüsünden **Stok hareketleri**'ni açın (ya da ürün sayfasında varyant stoğunun yanındaki **Stok hareketleri** bağlantısını kullanın). Her satırda değişikliğin zamanı, ürün ve SKU, değişim (yeşil `+`, kırmızı `−`), değişiklikten **sonraki stok**, neden ve değişikliğe yol açan sipariş (tıklayınca açılır) ya da elle değişikliğin notu görünür. Ürüne, nedene, yöne (giriş / çıkış) ve tarihe göre filtreleyin. Listenin üstündeki kutular filtrenizdeki giren, çıkan ve net değişimi toplar; bir ürün seçtiğinizde o ürünün şu anki stoğu da görünür. **Sonraki stok** sütununu aşağıdan yukarı okuyarak stoğun bugünkü sayıya nasıl geldiğini izleyebilirsiniz.
 
 **Genel bakış** ekranında **Azalan stok** kartı, satılabilir adedi 5 ve altına düşen varyantları listeler. Ayrıca bir **Stok sapması** kartı, ayrılmış adedin kayıtlarla uyuşmadığı durumları gösterir; böyle bir kayıt görürseniz destek ekibinize/geliştiricinize bildirin.
 

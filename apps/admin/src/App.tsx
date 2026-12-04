@@ -30,6 +30,7 @@ const IntegrationEvents = lazy(() => import("./pages/IntegrationEvents"));
 const MockInbox = lazy(() => import("./pages/MockInbox"));
 const Security = lazy(() => import("./pages/Security"));
 const Audit = lazy(() => import("./pages/Audit"));
+const StockMovements = lazy(() => import("./pages/StockMovements"));
 const DataPage = lazy(() => import("./pages/Data"));
 const Help = lazy(() => import("./pages/Help"));
 const Trendyol = lazy(() => import("./pages/trendyol/Trendyol"));
@@ -81,6 +82,7 @@ export function App() {
           <Route path="mock-inbox" element={<MockInbox />} />
           <Route path="security" element={<Security />} />
           <Route path="audit" element={<Audit />} />
+          <Route path="stock-movements" element={<StockMovements />} />
           <Route path="data" element={<DataPage />} />
           <Route path="trendyol/*" element={<Trendyol />} />
           <Route path="geliver" element={<Geliver />} />

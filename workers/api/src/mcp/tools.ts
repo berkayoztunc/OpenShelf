@@ -140,6 +140,13 @@ export const TOOLS: ToolDef[] = [
   t({ name: "update_category", title: "Update category", level: "write", method: "PUT", path: "/categories/:id", shape: { id: id("category"), body: CategoryInput }, description: "Replace a category. Optional card photo: imageMediaId = id of media uploaded with kind=category (4:3, see get_image_specs); omit to keep it, null to remove. Photos only show on category cards when homepage.categoryCards is 'image' (update_homepage). descriptionTr/descriptionEn are shown on the category page." }),
   t({ name: "create_coupon", title: "Create coupon", level: "write", method: "POST", path: "/coupons", shape: { body: CouponInput }, description: "Create a coupon: type percent (value 1-100), fixed (minor units) or free_shipping (value 0; waives only the shipping fee)." }),
   t({ name: "update_coupon", title: "Update coupon", level: "write", method: "PUT", path: "/coupons/:code", shape: { code: z.string().min(1).describe("coupon code"), body: CouponInput }, description: "Replace a coupon." }),
+  t({ name: "list_stock_movements", title: "Stock history", level: "read", method: "GET", path: "/stock-movements", query: ["productId", "variantId", "reason", "direction", "from", "to", "page", "pageSize"],
+    shape: {
+      productId: q("only this product (all its variants)"), variantId: q("only this variant"),
+      reason: q("one reason or a comma-separated list: adjustment (manual, note holds the typed reason)|sale (website)|return (website cancel/refund)|trendyol_sale|trendyol_cancel|trendyol_return|trendyol_sync (stock taken from Trendyol)"),
+      direction: q("in (stock added) or out (stock removed)"), from: q("on/after this date (YYYY-MM-DD)"), to: q("on/before this date (YYYY-MM-DD)"), ...page,
+    },
+    description: "Every stock change, newest first: delta (+/-), reason, the order behind it (orderNumber), the note of a manual change and stockAfter (the variant's total right after the change). summary gives added/removed/net for the filter; with productId, current gives each variant's total/reserved/sellable now. Use it to answer 'why is this stock N?'." }),
   t({ name: "adjust_stock", title: "Adjust stock", level: "write", method: "POST", path: "/inventory/:variantId/adjust", shape: { variantId: id("variant"), body: InventoryAdjustBody },
     description: "Change stock by a signed delta (+10 / -3) with a reason. Local stock is the source of truth and is pushed to Trendyol automatically." }),
   t({ name: "update_variant_price", title: "Update variant price", level: "write", method: "PATCH", path: "/variants/:variantId/price", shape: { variantId: id("variant"), body: VariantPriceBody },

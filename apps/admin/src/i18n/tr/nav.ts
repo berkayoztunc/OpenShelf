@@ -24,6 +24,7 @@ export const nav = {
   "nav.integrationEvents": "Entegrasyon olayları",
   "nav.security": "Kullanıcılar ve güvenlik",
   "nav.audit": "Denetim kaydı",
+  "nav.stockMovements": "Stok hareketleri",
   "nav.data": "Veri aktarımı",
   "nav.help": "Yardım ve rehber",
   "nav.crumb.home": "Ana sayfa",
