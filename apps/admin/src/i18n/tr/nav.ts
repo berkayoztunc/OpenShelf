@@ -25,6 +25,7 @@ export const nav = {
   "nav.security": "Kullanıcılar ve güvenlik",
   "nav.audit": "Denetim kaydı",
   "nav.stockMovements": "Stok hareketleri",
+  "nav.xmlFeeds": "XML ürün akışları",
   "nav.data": "Veri aktarımı",
   "nav.help": "Yardım ve rehber",
   "nav.crumb.home": "Ana sayfa",

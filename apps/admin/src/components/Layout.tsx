@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { applyBrandTheme } from "@openshelf/ui";
 import { Truck, ShoppingBag, BookOpen, BarChart3, ChevronRight, ClipboardList, Database, LayoutDashboard, LogOut, Menu, Package, Plug, Settings, ShieldCheck, Tags, Ticket, Users, X, Zap, Inbox, FileText, Mail, Megaphone, MessageSquare, LayoutTemplate, Images, Receipt, SquareKanban, Calculator } from "lucide-react";
-import { History, PanelLeftClose, PanelLeftOpen, Send } from "lucide-react";
+import { FileCode2, History, PanelLeftClose, PanelLeftOpen, Send } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { api } from "../lib/api";
 import { useAdmin } from "../lib/auth";
@@ -38,6 +38,7 @@ export const NAV_GROUPS: { id: string; titleKey?: MessageKey; items: NavItem[] }
     { to: "/products", labelKey: "nav.products", icon: Package },
     { to: "/categories", labelKey: "nav.categories", icon: Tags },
     { to: "/stock-movements", labelKey: "nav.stockMovements", icon: History },
+    { to: "/xml-feeds", labelKey: "nav.xmlFeeds", icon: FileCode2 },
     { to: "/media", labelKey: "nav.media", icon: Images },
     { to: "/storefront", labelKey: "nav.storefront", icon: LayoutTemplate },
   ] },

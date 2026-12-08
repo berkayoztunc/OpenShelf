@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   BrandingSettings, CategoryInput, CheckoutSettings, ComposeEmailBody, GeneralSettings, HandDeliveryBody, LegalSettings, HomepageSettings, AnnouncementSettings, MenuSettings, MerchandisingSettings, NotificationSettings, SeoSettings, TrackingSettings, CouponInput, EfaturamCallBody, GeliverCallBody, InventoryAdjustBody, ManualInvoiceBody, OrderAddressBody, OrderStatusBody, ProductBulkBody, ProductInput, RefundBody, SETTING_GROUPS, VariantPriceBody,
-  ShipmentBody, ManualShipmentBody, ManualShipmentQuoteBody, TrendyolCallBody, TrendyolDraftOverrides, IntegrationConfigPatch,
+  XmlFeedInput, ShipmentBody, ManualShipmentBody, ManualShipmentQuoteBody, TrendyolCallBody, TrendyolDraftOverrides, IntegrationConfigPatch,
 } from "@openshelf/shared";
 import { CampaignBody } from "../lib/campaigns";
 
@@ -281,6 +281,22 @@ export const TOOLS: ToolDef[] = [
   t({ name: "test_notification", title: "Send test notification", level: "full", method: "POST", path: "/notifications/test", shape: { body: z.object({ channel: z.enum(["sms", "email"]), to: z.string(), lang: z.enum(["tr", "en"]).default("tr") }) }, description: "Send a [TEST] SMS/e-mail to one address (costs a segment). 5/hour." }),
   t({ name: "import_products_csv", title: "Import products from CSV", level: "full", method: "POST", path: "/import/products", upload: "csv", shape: { csv: z.string().min(1).describe("CSV text; must have slug and sku columns (see export_data products.csv for the format)") },
     description: "Create/update many products from CSV text (max 2 MB). Overwrites matching slugs. Export first as a backup." }),
+  t({ name: "list_xml_feeds", title: "List XML product feeds", level: "read", method: "GET", path: "/xml-feeds", shape: {},
+    description: "XML product feeds: supplier/marketplace XML files imported into the catalog with a transform schema. Each has its source (URL or uploaded file), schema, autoSync (off|hourly|daily), lastRun (created/updated/unchanged/skipped/missing + errors) and linkedProducts." }),
+  t({ name: "get_xml_feed", title: "Get XML feed", level: "read", method: "GET", path: "/xml-feeds/:id", shape: { id: id("XML feed") }, description: "One XML feed with its full transform schema and last run." }),
+  t({ name: "inspect_xml_feed", title: "Read / preview an XML feed", level: "write", method: "POST", path: "/xml-feeds/inspect",
+    shape: { body: z.object({
+      feedId: z.string().optional().describe("read a saved feed's XML (its URL or uploaded file)"), sourceUrl: z.string().optional().describe("or read this http(s) XML address"),
+      itemPath: z.string().optional().describe("path of the repeating product element, e.g. Urunler/Urun (guessed when omitted)"),
+      schema: z.record(z.unknown()).optional().describe("transform schema to preview (same shape as create_xml_feed body.schema)"),
+    }) },
+    description: "Reads an XML WITHOUT writing anything: root, repeating element paths (item path candidates), itemFields (paths under one product element with sample values), a suggested schema, and with `schema` a preview of the first 20 products (plan: create/update/skip + problems). Use it to build the schema before create_xml_feed." }),
+  t({ name: "create_xml_feed", title: "Create XML feed", level: "write", method: "POST", path: "/xml-feeds", shape: { body: XmlFeedInput },
+    description: "Create an XML feed. schema: itemPath, optional variantPath (variant elements inside the product) or groupBy (flat feeds: same value = one product), fields {target: {path|template|value, ops[]}} (required nameTr, sku, price; paths like A/B, @attr, A|B, ../X, //X; template \"{Marka} {Ad}\"), options [{name, map}] and settings (priceUnit major|minor, createNew, updateExisting all|priceStock|none, missing keep|zeroStock|archive, defaultStatus draft|active, createCategories). ops: trim, lower, upper, slugify, stripHtml, number, multiply, add, round, replace(value,to), prefix, suffix, truncate, map{from:to,'*':other}, split(value=separator), default. A feed from an uploaded file is uploaded in the admin panel." }),
+  t({ name: "update_xml_feed", title: "Update XML feed", level: "write", method: "PUT", path: "/xml-feeds/:id", shape: { id: id("XML feed"), body: XmlFeedInput }, description: "Replace an XML feed's name, source URL, schema and autoSync." }),
+  t({ name: "run_xml_feed", title: "Run XML feed import", level: "full", method: "POST", path: "/xml-feeds/:id/run",
+    shape: { id: id("XML feed"), body: z.object({ runId: z.string().optional(), offset: z.number().int().min(0).optional() }).default({}) },
+    description: "Imports ~25 products per call with the saved schema (creates/updates products, prices and stock LIVE). First call with an empty body; while the answer has next != null call again with {runId: run.runId, offset: next}. Preview with inspect_xml_feed first." }),
   t({ name: "trendyol_call", title: "Raw Trendyol API call", level: "full", noConfirm: true, method: "POST", path: "/trendyol/call", shape: { body: TrendyolCallBody },
     description: "Call any Trendyol operation from the catalog (trendyol_list_operations). Read operations just run; write/destructive operations on the LIVE environment need body.confirm equal to the operationId. Mock mode returns fake data." }),
   t({ name: "geliver_call", title: "Raw Geliver API call", level: "full", noConfirm: true, method: "POST", path: "/geliver/call", shape: { body: GeliverCallBody },
@@ -296,6 +312,8 @@ export const TOOL_BY_NAME = new Map(TOOLS.map((x) => [x.name, x]));
 export const EXCLUDED_ROUTES = [
   "GET /setup/status", "GET /orders/counts", "POST /setup", "POST /auth/login", "GET /auth/me", "POST /auth/logout", "POST /auth/logout-all", "POST /auth/password",
   "POST /auth/mfa/setup", "POST /auth/mfa/enable", "POST /auth/mfa/disable",
+  // XML feeds: deleting a feed and uploading its file (multipart) are panel actions
+  "DELETE /xml-feeds/:id", "POST /xml-feeds/:id/upload",
   "GET /users", "POST /users", "PATCH /users/:id", "DELETE /users/:id",
   "GET /tokens", "POST /tokens", "DELETE /tokens/:id", "GET /mcp/tools", "PUT /mcp/tools",
   "GET /oauth/authorize-info", "POST /oauth/authorize", "GET /oauth/grants", "DELETE /oauth/grants/:id", "GET /oauth/clients", "POST /oauth/clients", "DELETE /oauth/clients/:id",

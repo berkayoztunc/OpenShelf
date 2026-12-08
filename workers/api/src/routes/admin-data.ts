@@ -107,7 +107,7 @@ export const RESET_TABLES = [
   "inventory", "inventory_movements", "inventory_reservations", "channel_prices", "channel_listings", "channel_product_settings", "product_mappings", "carts", "cart_items", "coupons",
   "orders", "order_items", "payments", "payment_events", "refunds", "shipments", "shipment_events", "invoices", "invoice_events", "integration_events", "outbox_jobs",
   "sync_cursors", "webhook_receipts", "marketing_events", "utm_attributions", "mock_messages", "notification_log", "slug_redirects", "manual_invoices", "manual_shipments",
-  "outbound_emails", "outbound_sms", "campaigns", "campaign_recipients", "api_tokens", "mcp_tool_settings", "oauth_clients", "oauth_codes", "oauth_grants", "trendyol_calls", "mock_state",
+  "outbound_emails", "outbound_sms", "campaigns", "campaign_recipients", "api_tokens", "mcp_tool_settings", "oauth_clients", "oauth_codes", "oauth_grants", "trendyol_calls", "mock_state", "xml_feed_links", "xml_feeds",
 ] as const;
 
 const ResetBody = z.object({ confirm: z.literal("SIFIRLA"), password: z.string().min(1).max(200) });

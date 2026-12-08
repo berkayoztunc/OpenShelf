@@ -18,6 +18,7 @@ import { adminCatalog } from "./routes/admin-catalog";
 import { adminStock } from "./routes/admin-stock";
 import { adminOrders } from "./routes/admin-orders";
 import { adminData } from "./routes/admin-data";
+import { adminXmlFeeds, enqueueDueXmlFeeds, XML_FEED_JOB, xmlFeedSyncJob } from "./routes/admin-xml-feeds";
 import { store } from "./routes/store";
 import { paymentCallback, webhooks } from "./routes/webhooks";
 import { publicRoutes } from "./routes/public";
@@ -53,6 +54,7 @@ import { getAdapter, isIntegrationEnabled } from "./lib/integrations";
 registerJobHandlers(notificationJobHandlers);
 registerJobHandlers({ [TRACK_JOB]: trackShipmentsHandler, [QUESTION_SCAN_JOB]: questionScanHandler, [QUESTION_NOTIFY_JOB]: questionNotifyHandler });
 registerJobHandlers({ "campaign.send": campaignSendJob });
+registerJobHandlers({ [XML_FEED_JOB]: xmlFeedSyncJob });
 export const app = new Hono<AppEnv>();
 app.use("*", baseMiddleware);
 app.use("/api/*", corsMiddleware);
@@ -81,6 +83,7 @@ admin.route("/", adminStock);
 admin.route("/", adminSeo);
 admin.route("/", adminOrders);
 admin.route("/", adminData);
+admin.route("/", adminXmlFeeds);
 admin.route("/", adminNotifications);
 admin.route("/", adminManualInvoices);
 admin.route("/", adminManualShipments);
@@ -181,6 +184,10 @@ export async function runScheduled(env: Env, now = new Date()) {
   if (hour) {
     try { if (await isIntegrationEnabled(env, db, "geliver")) await enqueueJob(db, { kind: TRACK_JOB, payload: {}, dedupeKey: `${TRACK_JOB}:cron:${h}` }, now); }
     catch (e) { log("warn", "geliver tracking enqueue failed", { error: String(e) }); }
+  }
+  // XML product feeds with automatic sync (hourly / daily)
+  if (hour) {
+    try { out.xmlFeeds = await enqueueDueXmlFeeds(env, db, now); } catch (e) { log("warn", "xml feed enqueue failed", { error: String(e) }); }
   }
   // The queue only runs every 15 minutes, so drain it: keep claiming (chained jobs such as campaign batches included) within a time budget.
   try {

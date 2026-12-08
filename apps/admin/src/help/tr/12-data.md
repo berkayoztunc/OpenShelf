@@ -1,6 +1,6 @@
 # Veri aktarımı ve yedek
 
-Bu bölümde mağaza verilerinizi dosya olarak nasıl dışarı alacağınızı (Excel'de açmak, muhasebecinize vermek, yedeklemek için), ürünlerinizi bir tablodan toplu olarak nasıl içeri aktaracağınızı ve tam bir veritabanı yedeğinin nasıl alınacağını öğreneceksiniz. Hepsi **Veri aktarımı** sayfasındadır.
+Bu bölümde mağaza verilerinizi dosya olarak nasıl dışarı alacağınızı (Excel'de açmak, muhasebecinize vermek, yedeklemek için), ürünlerinizi bir tablodan toplu olarak nasıl içeri aktaracağınızı, tedarikçi XML'lerini nasıl otomatik alacağınızı ([XML ürün akışları](#xml-urun-akislari)) ve tam bir veritabanı yedeğinin nasıl alınacağını öğreneceksiniz. Hepsi **Veri aktarımı** sayfasındadır.
 
 ![Veri aktarımı sayfası](help/tr/data.png)
 
@@ -111,6 +111,46 @@ seramik-vazo,Seramik vazo,active,ev-dekorasyon,20,VAZO-B-MAVI,Büyük / Mavi,349
 | Doğrulama hatası (satır özelinde) | Slug biçimi hatalı (boşluk, büyük harf, Türkçe karakter) | Slug'ı `kucuk-harf-ve-tire` biçiminde yazın |
 
 Her satır ürün bazında ayrı denendiği için hatalı bir ürün diğerlerinin içe aktarılmasını engellemez.
+
+## XML ürün akışları
+
+**Katalog → XML ürün akışları** sayfası, bir tedarikçinin veya başka bir sitenin **XML ürün dosyasını** sizin belirlediğiniz bir **dönüşüm şemasıyla** mağazaya alır. Şema, "XML'deki hangi bilgi mağazadaki hangi alana gidecek ve nasıl temizlenecek" sorusunun cevabıdır. Aynı akış tekrar çalıştırıldığında ürünler kopyalanmaz, güncellenir. Bu sayfayı **yönetici** ve **mağaza sahibi** kullanabilir.
+
+### Akış oluşturma
+
+1. **Yeni XML akışı**'na basın, akışa bir ad verin.
+2. **Kaynak**: tedarikçinin verdiği **XML adresini** yazın (http/https) veya **dosya yükleyin**. Otomatik güncelleme yalnızca adresli akışlarda çalışır. Adrese kullanıcı adı/şifre yazılamaz; tedarikçinin bağlantıya koyduğu anahtar (token) kullanılır.
+3. **XML'i oku**'ya basın. Sistem dosyadaki tekrarlı öğeleri bulur, **ürün öğesi yolunu** (ör. `Urunler/Urun`) ve sık kullanılan alan adlarını (`StokKodu`, `Fiyat`, `Marka`, `g:price`…) kendisi tahmin eder.
+4. **Yapı**: Çeşitler ürünün içindeyse **çeşit öğesi yolunu** (ör. `Varyantlar/Varyant`) yazın. Her satır bir çeşitse (düz liste) **gruplama alanını** (ör. `ModelKodu`) seçin; aynı model kodlu satırlar tek ürünün çeşitleri olur.
+5. **Alan eşleme**: Her alan için listeden XML yolunu seçin. Zorunlu olanlar: **ürün adı**, **stok kodu (SKU)** ve **satış fiyatı**. Listede yoksa **Özel…** ile yol, şablon (`{Marka} {UrunAdi}`) veya sabit değer (ör. KDV için `20`) yazabilirsiniz.
+6. Gerekirse alanlara **temizleme işlemleri** ekleyin (sırayla uygulanır): boşlukları temizle, HTML'i temizle, çarp (ör. KDV hariç fiyat için `1.20`), yuvarla, değiştir, başına/sonuna ekle, kısalt, değer eşle (ör. `Evet=active`), böl (tek alanda `;` ile ayrılmış görsel listesi), boşsa varsayılan.
+7. **Önizle**: hiçbir şey yazılmadan ilk 20 ürünün nasıl içe aktarılacağını (oluşturulacak / güncellenecek / atlanacak ve neden) görürsünüz.
+8. **Kaydet**, ardından **Şimdi çalıştır**. Büyük akışlar parça parça (her seferinde ~25 ürün) işlenir; ilerleme çubuğu görünür. Sayfayı kapatırsanız **Kaldığı yerden devam et** ile sürdürürsünüz.
+
+### Kurallar
+
+| Ayar | Ne yapar |
+|---|---|
+| Mağazada olan ürünler | **Eşlenen tüm alanları güncelle** (eşlenmeyen alanlar ve panelden yüklenen fotoğraflar korunur), **Yalnızca fiyat ve stok** (panelde düzenlediğiniz ad, açıklama, görseller hiç değişmez) veya **Dokunma** |
+| Yeni ürünleri oluştur | Kapalıysa yalnızca mağazada zaten olan ürünler güncellenir |
+| Yeni ürünlerin durumu | XML'de durum alanı yoksa yeni ürünler **taslak** (varsayılan) veya **yayında** açılır |
+| XML'den çıkan ürünler | Bu akışın daha önce yazdığı ama artık XML'de olmayan ürünler: **olduğu gibi bırak**, **stoğunu sıfırla** veya **arşive al**. Yalnızca XML tam ve hatasız okunduğunda uygulanır |
+| Fiyat birimi | XML'deki fiyat **lira** (`1.299,90` / `1299.90`) veya **kuruş** (`129990`) |
+| Olmayan kategorileri oluştur | Kategori, adı veya adresiyle eşleşir (`Ev > Mutfak` gibi yollarda son parça). Kapalıysa eşleşmeyen kategori boş kalır |
+| Otomatik güncelleme | Adresli akış **saatte bir** veya **günde bir** (06:00) kendiliğinden çalışır |
+
+### Ürünler nasıl eşleşir?
+
+Bir XML ürünü sırasıyla şunlarla mağazadaki ürüne bağlanır: bu akışın daha önce aynı **ürün anahtarıyla** yazdığı ürün, aynı **stok kodlu** çeşide sahip ürün, aynı **adresli (slug)** ürün. Hiçbiri yoksa yeni ürün oluşturulur. Ürün adresi boşsa addan üretilir; başka bir ürün kullanıyorsa sonuna stok kodu eklenir.
+
+* Stok değişiklikleri [stok defterine](/help/catalog#stok-ve-stok-defteri) "XML: akış adı" notuyla yazılır. Stok, açık siparişlerin ayırdığı adedin altına düşürülmez.
+* Hiçbir şeyi değişmeyen ürünler yazılmaz ("Değişmeyen" sayılır); böylece saatlik güncelleme gereksiz iş yapmaz.
+* Görseller bağlantı olarak eklenir (en çok 30). **https** bağlantı kullanın; http görseller bazı tarayıcılarda gösterilmeyebilir.
+* Akışı silmek ürünleri silmez.
+* **Şema (JSON)** kartından dönüşüm şemasını kopyalayıp başka bir akışa veya mağazaya yapıştırabilirsiniz.
+
+> [!WARNING]
+> Çalıştırma fiyat ve stokları canlıda hemen değiştirir. Büyük bir akışı ilk kez çalıştırmadan önce **Ürünler → CSV** ile yedek alın, yeni ürünleri **taslak** açın ve önizlemeyi kontrol edin.
 
 ## Yedekleme
 

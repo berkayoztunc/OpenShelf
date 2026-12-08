@@ -381,3 +381,24 @@ export const trendyolCalls = sqliteTable("trendyol_calls", {
 export const mockState = sqliteTable("mock_state", {
   key: text("key").primaryKey(), value: text("value", { mode: "json" }).notNull(), updatedAt: updatedAt(),
 });
+
+// ---------- XML product feeds ----------
+/** A supplier/marketplace XML feed and its transform schema (packages/shared/src/xmlFeed.ts). */
+export const xmlFeeds = sqliteTable("xml_feeds", {
+  id: id(), name: text("name").notNull(),
+  sourceUrl: text("source_url"),                     // http(s) URL; null = works from the uploaded file
+  uploadKey: text("upload_key"), uploadName: text("upload_name"), // uploaded XML: R2 key ("r2:...") or "db" when stored in upload_xml
+  uploadXml: text("upload_xml"),                     // uploaded XML when R2 is not bound (size-capped)
+  schema: text("schema", { mode: "json" }).notNull(),
+  autoSync: text("auto_sync").notNull().default("off"), // off|hourly|daily
+  lastRun: text("last_run", { mode: "json" }),       // XmlFeedRunResult
+  lastRunAt: integer("last_run_at", { mode: "timestamp" }),
+  createdBy: text("created_by"), createdAt: createdAt(), updatedAt: updatedAt(),
+});
+/** Which products a feed wrote, by the feed's product key: re-runs update the same product, and products gone from the XML are found. */
+export const xmlFeedLinks = sqliteTable("xml_feed_links", {
+  feedId: text("feed_id").notNull().references(() => xmlFeeds.id, { onDelete: "cascade" }),
+  externalKey: text("external_key").notNull(),
+  productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  lastRunId: text("last_run_id"), lastSeenAt: integer("last_seen_at", { mode: "timestamp" }),
+}, (t) => ({ pk: primaryKey({ columns: [t.feedId, t.externalKey] }), prod: index("xml_feed_links_product_idx").on(t.productId) }));

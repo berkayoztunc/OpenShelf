@@ -120,6 +120,13 @@
       "when": 1796410372424,
       "tag": "0016_nifty_tomas",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796745681804,
+      "tag": "0017_freezing_agent_brand",
+      "breakpoints": true
     }
   ]
 }

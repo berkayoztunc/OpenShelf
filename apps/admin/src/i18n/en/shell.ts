@@ -118,6 +118,7 @@ export const shell = {
   "search.action.newProduct": "Add a product",
   "search.action.newInvoice": "Issue a new invoice",
   "search.action.newCampaign": "Create a campaign",
+  "search.action.newXmlFeed": "New XML product feed (supplier XML)",
   "search.action.composeEmail": "Compose an e-mail",
   "search.hint.move": "move",
   "search.hint.open": "open",

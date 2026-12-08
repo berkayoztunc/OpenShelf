@@ -1,6 +1,6 @@
 # Data export, import and backup
 
-In this section you will learn how to take your store data out as files (to open in Excel, hand to your accountant, or keep as a backup), how to import your products in bulk from a spreadsheet, and how to take a full database backup. It all lives on the **Data export / import** page.
+In this section you will learn how to take your store data out as files (to open in Excel, hand to your accountant, or keep as a backup), how to import your products in bulk from a spreadsheet, how to bring in supplier XML files automatically ([XML product feeds](#xml-urun-akislari)), and how to take a full database backup. It all lives on the **Data export / import** page.
 
 ![Data export / import page](help/en/data.png)
 
@@ -111,6 +111,46 @@ For product-level information (name, status, category, brand, VAT), **that produ
 | Validation error (specific to a row) | The slug format is wrong (spaces, uppercase, Turkish characters) | Write the slug as `lowercase-and-hyphens` |
 
 Because each product is tried separately, one faulty product does not stop the others from being imported.
+
+## XML product feeds {#xml-urun-akislari}
+
+The **Catalog → XML feeds** page brings a supplier's or another site's **XML product file** into the store with a **transform schema** you define. The schema answers "which information in the XML goes to which store field, and how is it cleaned". Running the same feed again updates products instead of copying them. **Admins** and the **owner** can use this page.
+
+### Creating a feed {#akis-olusturma}
+
+1. Press **New XML feed** and give it a name.
+2. **Source**: enter the **XML address** your supplier gives you (http/https) or **upload a file**. Automatic updates only work for feeds with an address. A user name/password cannot be put in the address; use the key (token) your supplier puts in the link.
+3. Press **Read XML**. The system finds the repeating elements and guesses the **product element path** (e.g. `Urunler/Urun`) and common field names (`StokKodu`, `Fiyat`, `Marka`, `g:price`…).
+4. **Structure**: when variants are inside the product, enter the **variant element path** (e.g. `Varyantlar/Varyant`). When every row is one variant (flat list), choose the **group by field** (e.g. `ModelKodu`); rows with the same model code become variants of one product.
+5. **Field mapping**: pick the XML path for each field. Required: **product name**, **SKU** and **sale price**. If it is not in the list, use **Custom…** to type a path, a template (`{Marka} {UrunAdi}`) or a fixed value (e.g. `20` for VAT).
+6. Add **cleaning steps** if needed (applied in order): trim spaces, strip HTML, multiply (e.g. `1.20` for prices without VAT), round, replace, prefix/suffix, shorten, map values (e.g. `Evet=active`), split (an image list separated by `;` in one field), default when empty.
+7. **Preview**: see how the first 20 products would be imported (created / updated / skipped and why) without writing anything.
+8. **Save**, then **Run now**. Large feeds are processed in chunks (~25 products at a time) with a progress bar. If you close the page, **Continue where it stopped**.
+
+### Rules {#kurallar}
+
+| Setting | What it does |
+|---|---|
+| Products already in the store | **Update every mapped field** (unmapped fields and photos uploaded in the panel are kept), **Price and stock only** (name, description, images you edit in the panel never change) or **Leave them alone** |
+| Create new products | When off, only products already in the store are updated |
+| Status of new products | When the XML has no status field, new products open as **draft** (default) or **live** |
+| Products gone from the XML | Products this feed wrote before that are no longer in the XML: **leave**, **set stock to zero** or **archive**. Applied only when the XML was read completely without errors |
+| Price unit | Prices in the XML are **lira** (`1.299,90` / `1299.90`) or **kuruş** (`129990`) |
+| Create missing categories | A category matches by name or address (for paths like `Home > Kitchen` the last part). When off, an unmatched category stays empty |
+| Automatic update | A feed with an address runs by itself **every hour** or **once a day** (06:00) |
+
+### How products are matched {#urunler-nasil-eslesir}
+
+An XML product is tied to a store product in this order: the product this feed wrote before with the same **product key**, a product with a variant that has the same **SKU**, a product with the same **address (slug)**. If none, a new product is created. An empty address is made from the name; if another product uses it, the SKU is appended.
+
+* Stock changes are written to the [stock ledger](/help/catalog#stok-ve-stok-defteri) with the note "XML: feed name". Stock never goes below what open orders reserve.
+* Products where nothing changed are not written (counted as "Unchanged"), so hourly updates do no needless work.
+* Images are added as links (up to 30). Use **https** links; http images may not show in some browsers.
+* Deleting a feed does not delete its products.
+* From the **Schema (JSON)** card you can copy the transform schema and paste it into another feed or store.
+
+> [!WARNING]
+> Running changes prices and stock live at once. Before running a large feed for the first time, take a backup with **Products → CSV**, create new products as **drafts** and check the preview.
 
 ## Backup {#yedekleme}
 

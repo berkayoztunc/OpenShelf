@@ -15,3 +15,4 @@ export * from "./trendyolTree";
 export * from "./trendyolAttributes";
 export * from "./trendyolOverrides";
 export * from "./trendyolSuggest";
+export * from "./xmlFeed";

@@ -178,7 +178,7 @@ function dupOr(e: unknown, field: string) {
 }
 
 /** Upsert product + variants + prices + images. Stock changes go through the ledger. */
-export async function writeProduct(db: Db, d1: D1Database, id: string | null, b: ProductInput, defaultSafety: number): Promise<string> {
+export async function writeProduct(db: Db, d1: D1Database, id: string | null, b: ProductInput, defaultSafety: number, stockNote = "product editor"): Promise<string> {
   const now = new Date();
   const pid = id ?? crypto.randomUUID();
   const fields = {
@@ -223,7 +223,7 @@ export async function writeProduct(db: Db, d1: D1Database, id: string | null, b:
     if (v.stock) {
       const [cur] = await db.select({ total: inventory.total }).from(inventory).where(eq(inventory.variantId, vid));
       const delta = v.stock.total - (cur?.total ?? 0);
-      if (delta !== 0) await adjustInventory(db, vid, delta, "product editor", now).catch((e) => { if (e instanceof InsufficientStockError) throw new ApiError(409, "stock_below_reserved", `Stock for ${v.sku} cannot go below reserved quantity`); throw e; });
+      if (delta !== 0) await adjustInventory(db, vid, delta, stockNote, now).catch((e) => { if (e instanceof InsufficientStockError) throw new ApiError(409, "stock_below_reserved", `Stock for ${v.sku} cannot go below reserved quantity`); throw e; });
     }
   }
   // variants removed from the payload are deactivated (never hard-deleted: order history references them)

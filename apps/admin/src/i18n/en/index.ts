@@ -24,6 +24,7 @@ import { board } from "./board";
 import { profit } from "./profit";
 import { shipments } from "./shipments";
 import { stock } from "./stock";
+import { xmlfeeds } from "./xmlfeeds";
 
 /** Merged dictionary. Each namespace file is owned by one area (see docs/admin-i18n.md). */
-export const en = { ...common, ...nav, ...enums, ...glossary, ...helpui, ...shell, ...dashboard, ...orders, ...invoices, ...emails, ...print, ...catalog, ...settings, ...security, ...integrations, ...errors, ...trendyol, ...trendyolviews, ...trendyolsync, ...geliver, ...efaturam, ...campaigns, ...board, ...profit, ...shipments, ...stock, };
+export const en = { ...common, ...nav, ...enums, ...glossary, ...helpui, ...shell, ...dashboard, ...orders, ...invoices, ...emails, ...print, ...catalog, ...settings, ...security, ...integrations, ...errors, ...trendyol, ...trendyolviews, ...trendyolsync, ...geliver, ...efaturam, ...campaigns, ...board, ...profit, ...shipments, ...stock, ...xmlfeeds, };
