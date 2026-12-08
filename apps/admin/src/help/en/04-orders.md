@@ -160,7 +160,7 @@ A refund means giving money back to the customer. **Admins** and the **Owner** c
 ### What happens in the background? {#arka-planda-ne-olur}
 
 1. The system checks that the total, together with previously refunded amounts, **does not exceed the amount paid** (a "refund is more than what was paid" error). This check is safe even when two refund requests are made at the same time.
-2. A refund request is sent to the payment provider (iyzico). If the provider rejects it ("the payment provider rejected the refund"), the record is stored as **failed**, your order does not change and it is not counted in the total refunded.
+2. A refund request is sent to the provider that took the payment (iyzico or Tosla İşim). With Tosla a same-day full refund is tried as a void (cancel) first. If the provider rejects it ("the payment provider rejected the refund"), the record is stored as **failed**, your order does not change and it is not counted in the total refunded.
 3. If it succeeds, a refund record is created and written to the **Audit log**.
 4. For a **partial refund** the order status does not change (it stays in the paid status); you can make another refund on the same order later.
 5. For a **full refund** (when the total of successful refunds reaches the amount paid): the payment becomes **Refunded**, the order moves to the **Refunded** status and an **Order refunded** notification goes to the customer (if the setting is on). For details, see the [refund](term:refund) definition.

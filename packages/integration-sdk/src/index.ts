@@ -43,7 +43,8 @@ export interface PaymentEvent {
   eventId: string; providerTxId: string; orderId: string;
   status: "succeeded" | "failed" | "refunded" | "pending"; amount: number; currency: string; raw?: unknown;
 }
-export interface RefundInput { providerTxId: string; amount: number; currency: string; reason?: string; ip: string }
+/** `paymentAmount` / `alreadyRefunded` (minor units) let a provider pick a fee-free void for a same-day full refund. */
+export interface RefundInput { providerTxId: string; amount: number; currency: string; reason?: string; ip: string; paymentAmount?: number; alreadyRefunded?: number }
 export interface RefundResult { ok: boolean; refundId?: string; detail?: string }
 export interface PaymentProvider extends OpenShelfIntegration {
   createCheckout(input: CheckoutInput): Promise<CheckoutSession>;

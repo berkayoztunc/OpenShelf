@@ -97,6 +97,7 @@ Birçok entegrasyonda deneme (Sandbox) ve canlı ortamı farklı anahtarlarla ç
 | Entegrasyon | Kontrol |
 |---|---|
 | iyzico | **Ortam: Canlı**; canlı API anahtarı ve gizli anahtar; iyzico mağaza hesabınızın onaylı olduğundan emin olun |
+| Tosla İşim (iyzico yerine) | **Ortam: Canlı**; canlı Client ID, API User ve API Pass. iyzico ile aynı anda açık olamaz ([Tosla İşim](/help/integrations#tosla)) |
 | Geliver (kargo) | **Test modu** kapalı (test modunda gönderiler gerçek değildir); gönderici adres kimliği doğru |
 | Trendyol e-Faturam | Servis adresi ve kullanıcı bilgisi canlı hesabınıza ait; e-Fatura / e-Arşiv seri ön ekleri kontrol edildi |
 | Trendyol Marketplace | Satıcı kimliği ve anahtarlar doğru |

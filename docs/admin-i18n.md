@@ -87,7 +87,7 @@ UI code links to `section#anchor`; the guide MUST contain a `##`/`###` heading w
 | `orders` | `siparis-durumlari`, `siparis-detayi`, `odeme-dogrulama`, `iade`, `kargo`, `siparis-bildirimleri`, `yazdirma`, `trendyol-siparisleri` |
 | `invoices` | `otomatik-fatura`, `manuel-fatura`, `e-fatura-ve-e-arsiv`, `vkn-ve-tckn`, `kdv-hesabi`, `fatura-iptali`, `sik-hatalar` |
 | `email` | `e-posta-yazma`, `sablonlar`, `gonderim-limitleri`, `gonderilenler` |
-| `integrations` | `entegrasyonlari-test-etme`, `iyzico`, `trendyol`, `geliver`, `e-faturam`, `meta-pixel-ve-donusum-api`, `google-analytics-4`, `netgsm`, `twilio`, `cloudflare-e-posta` |
+| `integrations` | `entegrasyonlari-test-etme`, `iyzico`, `tosla`, `trendyol`, `geliver`, `e-faturam`, `meta-pixel-ve-donusum-api`, `google-analytics-4`, `netgsm`, `twilio`, `cloudflare-e-posta` |
 | `analytics` | `cerez-onayi`, `google-analytics-4-kurulumu`, `meta-pixel-kurulumu`, `olay-kimligi`, `test-etme` |
 | `seo` | `baslik-ve-aciklama`, `canonical-ve-noindex`, `yapilandirilmis-veri`, `adres-yonlendirmeleri`, `sitemap-ve-robots` |
 | `customers-kvkk` | `musteriler`, `kvkk-ve-anonimlestirme`, `onay-kayitlari` |

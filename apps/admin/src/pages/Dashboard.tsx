@@ -88,7 +88,7 @@ function Onboarding({ originNotice, mockMode, storeName, logoMediaId, adminEmail
   const steps = buildOnboarding({
     storeName, logoMediaId, adminEmail, originNotice, mockMode, totpEnabled: !!admin?.totpEnabled,
     productCount: products.data?.total ?? products.data?.items?.length ?? 0,
-    paymentConnected: connected("iyzico"), shippingConnected: connected("geliver"), invoicingConnected: connected("efaturam"),
+    paymentConnected: connected("iyzico") || connected("tosla"), shippingConnected: connected("geliver"), invoicingConnected: connected("efaturam"),
   });
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;

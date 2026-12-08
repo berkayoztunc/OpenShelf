@@ -47,7 +47,8 @@ In this section you will find the most common problems laid out as "symptom, cau
 | Refund: "The payment provider does not support refunds for this payment." (`refund_unsupported`) | The payment provider has no refund for it | Make the refund from the provider's panel |
 | Refund: "The payment and the current mode do not match" (`mock_mismatch`) | A fake (mock) payment is being refunded in real mode, or a real payment in mock mode | Turn mock mode on or off according to the payment's type. [Turning off mock mode](/help/going-live#mock-u-kapatma) |
 | Mock mode cannot be turned on: `mock_not_allowed` ("Mock mode is disabled by configuration on this deployment.") | `ALLOW_MOCK` is not defined on the server | Define `ALLOW_MOCK=true` only on a test/demo site, never on a live one |
-| Mock mode cannot be turned on: `real_payment_enabled` ("Mock mode cannot be turned on while a real payment provider is enabled.") | A real payment provider is enabled | First disable the iyzico card |
+| Mock mode cannot be turned on: `real_payment_enabled` ("Mock mode cannot be turned on while a real payment provider is enabled.") | A real payment provider is enabled | First disable the enabled payment card (iyzico or Tosla İşim) |
+| A payment provider cannot be enabled: `payment_provider_conflict` | The other payment provider is already on; only one can be enabled at a time | Disable the enabled one first, then enable this one ([Tosla İşim](/help/integrations#tosla)) |
 | Mock mode cannot be turned on: `real_orders_in_flight` ("There are real orders that are not finished yet...") | There are real paid / being-fulfilled / shipped orders | Complete or deliver those orders |
 | A real integration will not change: `mock_mode_active` ("Real integrations cannot be changed while mock mode is on.") | Mock mode is on | Turn it off on the **System** tab |
 

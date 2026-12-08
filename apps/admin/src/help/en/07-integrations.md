@@ -100,6 +100,64 @@ The states of background jobs ([outbox](term:outbox)): **Pending**, **Running**,
 
 **Cost:** Commission, instalments and settlement times depend on your iyzico contract. OpenShelf takes no commission.
 
+## Tosla İşim {#tosla}
+
+**What it does:** Card payments as an alternative to iyzico. The customer pays with 3D Secure on Tosla's **hosted payment page** ([hosted checkout](term:hostedcheckout)); card details never touch OpenShelf. Payments are always a **single payment** (no installments).
+
+> [!WARNING]
+> Only **one** payment provider can be enabled at a time: iyzico **or** Tosla İşim. Enabling one while the other is on fails with "Only one payment provider can be enabled at a time"; disable the enabled one first. While Tosla is on, the storefront drops the iyzico logos and shows only the Visa · Mastercard · Troy marks. Payments taken earlier with the provider you switched off (refunds, payment re-check, a late return) keep working with its saved details; do not delete them.
+
+**What you need:** An approved Tosla İşim merchant account.
+
+### Where to get the details
+
+1. Sign in to the Tosla İşim merchant panel (isim.tosla.com).
+2. In **Business details → API details**, tick **Virtual POS API details** and press **Send by SMS**.
+3. **Client ID**, **API User** and **API Pass** arrive by SMS on the mobile number you gave when you applied.
+
+### Which field gets what?
+
+**Integrations → Tosla İşim → Configure**:
+
+| Field | What to enter | Note |
+|---|---|---|
+| **Environment** | **Test** or **Live** | Test uses `prepentegrasyon.tosla.com`, live uses `entegrasyon.tosla.com`. The details must match the environment. |
+| **Client ID** | The customer number from the SMS | Digits only. |
+| **API User** | The API user name from the SMS | |
+| **API Pass** (secret) | The API password from the SMS | Do not share it. |
+
+**Return address:** The result comes back through the customer's browser to `https://yourstore.com/api/store/payment/callback/tosla`; nothing to set in the Tosla panel. The system checks Tosla's signature (hash) on that return and, on live, also asks Tosla server to server; that inquiry decides.
+
+### Testing
+
+1. Set **Environment** to **Test**. Enter the **test merchant** details Tosla publishes in its developer center (Client ID, API User, API Pass), **Save**, **Test connection**.
+2. Buy a product on the storefront and pay with Tosla's **test cards** (current cards are in Tosla's developer center).
+3. Check the order is **Paid**, then try a **Refund**.
+
+> [!NOTE]
+> Tosla keeps its payment inquiry service closed in the test environment, so the order's **Re-check payment** button fails there; it works on live.
+
+### Going live
+
+1. Your merchant account is approved for live.
+2. Set **Environment** to **Live** and enter the live Client ID / API User / API Pass; save and test.
+3. Place a small order with a real card and refund it.
+4. Make sure mock mode is off ([Going live](/help/going-live#mock-u-kapatma)).
+
+### How refunds go
+
+- A **same-day, full** refund is first sent as a **void** (cancel): before the bank's end of day the transaction is cancelled outright and never shows on the customer's card. If the day is already closed the bank refuses and the system falls back to a normal **refund** by itself.
+- A **partial** refund is always a normal refund.
+
+### Common mistakes
+
+- Test details on live (or the other way round): "hash error" (997) or "merchant user not found" (202).
+- Server clock far off: Tosla wants the request time within 1 hour of its own.
+- Currency: Tosla İşim takes **TRY** only.
+- Trying to enable Tosla while iyzico is on: disable iyzico first.
+
+**Cost:** Commission and payout times depend on your Tosla contract. OpenShelf takes no commission.
+
 ## Trendyol {#trendyol}
 
 **What it does:** Sends stock and price to Trendyol, brings Trendyol orders into your orders list (reconciliation about every 15 minutes), matches products by SKU/barcode and records stock deductions.

@@ -18,6 +18,7 @@
     "@openshelf/integration-ga4": "workspace:*",
     "@openshelf/integration-geliver": "workspace:*",
     "@openshelf/integration-iyzico": "workspace:*",
+    "@openshelf/integration-tosla": "workspace:*",
     "@openshelf/integration-meta": "workspace:*",
     "@openshelf/integration-mock": "workspace:*",
     "@openshelf/integration-netgsm": "workspace:*",

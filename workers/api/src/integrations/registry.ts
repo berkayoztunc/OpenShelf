@@ -15,6 +15,8 @@ const loaders: Record<ProviderId, () => Promise<AdapterModule>> = {
   // @ts-ignore package may not exist yet
   iyzico: () => import("@openshelf/integration-iyzico"),
   // @ts-ignore
+  tosla: () => import("@openshelf/integration-tosla"),
+  // @ts-ignore
   trendyol: () => import("@openshelf/integration-trendyol"),
   // @ts-ignore
   geliver: () => import("@openshelf/integration-geliver"),
@@ -60,7 +62,8 @@ export async function allJobHandlers(): Promise<Record<string, JobHandler>> {
   for (const id of PROVIDER_IDS) Object.assign(out, (await load(id))?.jobHandlers ?? {});
   return out;
 }
-export const PAYMENT_PROVIDER_IDS: ProviderId[] = ["iyzico"];
+/** Only one of these may be enabled at a time (enforced in saveIntegration). */
+export const PAYMENT_PROVIDER_IDS: ProviderId[] = ["iyzico", "tosla"];
 export const SHIPPING_PROVIDER_IDS: ProviderId[] = ["geliver"];
 export const INVOICING_PROVIDER_IDS: ProviderId[] = ["efaturam"];
 export const SINK_PROVIDER_IDS: ProviderId[] = ["meta", "ga4"];

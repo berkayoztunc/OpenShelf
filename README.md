@@ -46,7 +46,7 @@ Küçük ve orta ölçekli bir işletme; katalog, müşteri ve sipariş verileri
 
 - **Tek dağıtım:** vitrin (`/`), yönetim paneli (`/admin/`) ve API (`/api/*`, `/webhooks/*`, `/media/*`, `/feeds/*`, `/mcp`) aynı Worker'dan sunulur.
 - **Veri sizde:** tüm kayıtlar kendi D1 veritabanınızda; entegrasyon sırları AES-256-GCM ile şifreli saklanır.
-- **Türkiye'ye hazır:** iyzico, Trendyol Pazaryeri, Trendyol e-Faturam, Geliver ve Netgsm hazır entegre; KDV, e-Arşiv ve KVKK akışları yerleşik.
+- **Türkiye'ye hazır:** iyzico veya Tosla İşim, Trendyol Pazaryeri, Trendyol e-Faturam, Geliver ve Netgsm hazır entegre; KDV, e-Arşiv ve KVKK akışları yerleşik.
 - **Düşük işletme maliyeti:** sunucu, container ya da ayrı veritabanı yok; Cloudflare'in sunucusuz altyapısında çalışır.
 
 ## Özellikler
@@ -89,6 +89,7 @@ Tüm entegrasyonlar yönetim panelinden etkinleştirilir; API anahtarları şifr
 | Entegrasyon | Kapsam | Doküman |
 |---|---|---|
 | **iyzico** | Barındırılan ödeme formu, webhook, iade | [iyzico](docs/integrations/iyzico.tr.md) |
+| **Tosla İşim** | iyzico yerine: ortak ödeme sayfası (3D, tek çekim), iptal/iade | [Tosla İşim](docs/integrations/tosla.tr.md) |
 | **Trendyol Pazaryeri** | Ürün eşleştirme ve aktarım, stok/fiyat senkronu, sipariş içe aktarma, iadeler, müşteri soruları, finans; 80+ işlemli API konsolu | [Trendyol](docs/integrations/trendyol.tr.md) |
 | **Trendyol e-Faturam** | e-Fatura / e-Arşiv kesimi, iptal, gelen faturalar; isteğe bağlı sabit IP relay | [e-Faturam](docs/integrations/efaturam.tr.md) |
 | **Geliver** | Çoklu kargo teklifi, etiket, otomatik kargo takibi (webhook + zamanlanmış kontrol) | [Geliver](docs/integrations/geliver.tr.md) |

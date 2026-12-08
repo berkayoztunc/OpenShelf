@@ -160,7 +160,7 @@ Sipariş, ancak şu kontroller geçildikten sonra **Ödendi** olur:
 ### Arka planda ne olur?
 
 1. Sistem, daha önce iade edilen tutarlarla birlikte toplamın **ödenen tutarı aşmadığını** kontrol eder ("İade tutarı ödenen tutarı aşıyor" hatası). Bu kontrol aynı anda yapılan iki iade isteğinde bile güvenlidir.
-2. Ödeme kuruluşuna (iyzico) iade isteği gönderilir. Sağlayıcı reddederse ("Sağlayıcı iadeyi reddetti") kayıt **başarısız** olarak saklanır, siparişiniz değişmez ve toplam iade hesabına dahil edilmez.
+2. Ödemeyi alan kuruluşa (iyzico ya da Tosla İşim) iade isteği gönderilir. Tosla'da aynı gün yapılan tam iade önce iptal (void) olarak denenir. Sağlayıcı reddederse ("Sağlayıcı iadeyi reddetti") kayıt **başarısız** olarak saklanır, siparişiniz değişmez ve toplam iade hesabına dahil edilmez.
 3. Başarılı olursa iade kaydı oluşur ve **Denetim kaydı**'na yazılır.
 4. **Kısmi iade** ise sipariş durumu değişmez (ödenmiş durumda kalır); aynı siparişe daha sonra tekrar iade yapabilirsiniz.
 5. **Tam iade** (başarılı iadelerin toplamı ödenen tutara ulaştığında): ödeme **İade edildi** olur, sipariş **İade edildi** durumuna geçer ve müşteriye **Sipariş iade edildi** bildirimi gider (ayar açıksa). Ayrıntı için [iade](term:refund) tanımına bakın.

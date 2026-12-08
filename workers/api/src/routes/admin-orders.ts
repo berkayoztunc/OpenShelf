@@ -10,7 +10,7 @@ import type { AppEnv } from "../env";
 import { ApiError, body, likeEscape, notFound, paged, paging } from "../lib/http";
 import { audit } from "../lib/audit";
 import { requireRole } from "../middleware/auth";
-import { getAdapter, isIntegrationEnabled, isMockModeFresh, logIntegrationEvent } from "../lib/integrations";
+import { getAdapter, getPaymentAdapter, isIntegrationEnabled, isMockModeFresh, logIntegrationEvent } from "../lib/integrations";
 import { recheckPayment } from "../lib/payments";
 import { getSettings } from "../lib/settings";
 import { INVOICING_PROVIDER_IDS, SHIPPING_PROVIDER_IDS } from "../integrations/registry";
@@ -206,7 +206,8 @@ adminOrders.post("/orders/:id/payment/recheck", requireRole("staff"), async (c) 
   catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
     if (reason === "order_not_found") throw notFound("Order");
-    await logIntegrationEvent(c.get("db"), "iyzico", "warn", `Payment re-check failed: ${reason}`.slice(0, 500)).catch(() => {});
+    const [p] = await c.get("db").select({ provider: payments.provider }).from(payments).where(eq(payments.orderId, id)).orderBy(desc(payments.createdAt)).limit(1);
+    await logIntegrationEvent(c.get("db"), p?.provider ?? "iyzico", "warn", `Payment re-check failed: ${reason}`.slice(0, 500)).catch(() => {});
     throw new ApiError(502, "payment_provider_error", `Could not check the payment: ${reason}`.slice(0, 300));
   }
   await audit(c, "order.payment_recheck", "order", id, { result: r.result, providerStatus: r.providerStatus });
@@ -225,7 +226,8 @@ adminOrders.post("/orders/:id/refund", requireRole("admin"), async (c) => {
       ? "This payment was made in MOCK mode (no real money moved); it cannot be refunded while mock mode is off. Turn mock mode on to refund it."
       : "This is a REAL payment; it cannot be refunded while mock mode is on (the mock adapter would pretend to refund). Turn mock mode off first.");
   }
-  const a = await getAdapter<PaymentProvider>(c.env, db, pay.provider as never);
+  // the provider that took the payment, even if the store has since switched to another one
+  const a = await getPaymentAdapter<PaymentProvider>(c.env, db, pay.provider as never);
   if (!a?.adapter.refund) throw new ApiError(501, "refund_unsupported", "Payment provider does not support refunds");
   const refundId = crypto.randomUUID();
   // Single conditional INSERT...SELECT: the cap check and the pending row are one atomic statement (no TOCTOU between concurrent refunds).
@@ -235,7 +237,8 @@ adminOrders.post("/orders/:id/refund", requireRole("admin"), async (c) => {
      WHERE COALESCE((SELECT SUM(amount) FROM refunds WHERE payment_id = ?2 AND status <> 'failed'), 0) + ?4 <= (SELECT amount FROM payments WHERE id = ?2)`)
     .bind(refundId, pay.id, id, b.amount, b.reason ?? null, c.get("admin")!.id).run();
   if (!ins.meta.changes) throw new ApiError(400, "refund_exceeds_payment", "Refund exceeds paid amount");
-  const r = await a.adapter.refund({ providerTxId: pay.providerTxId, amount: b.amount, currency: pay.currency, reason: b.reason, ip: c.get("ip") }).catch((e: unknown) => ({ ok: false, detail: e instanceof Error ? e.message : "error" }) as { ok: boolean; refundId?: string; detail?: string });
+  const [prior] = await db.select({ s: sql<number>`COALESCE(SUM(amount),0)` }).from(refunds).where(and(eq(refunds.paymentId, pay.id), sql`${refunds.status} <> 'failed'`, sql`${refunds.id} <> ${refundId}`));
+  const r = await a.adapter.refund({ providerTxId: pay.providerTxId, amount: b.amount, currency: pay.currency, reason: b.reason, ip: c.get("ip"), paymentAmount: pay.amount, alreadyRefunded: prior?.s ?? 0 }).catch((e: unknown) => ({ ok: false, detail: e instanceof Error ? e.message : "error" }) as { ok: boolean; refundId?: string; detail?: string });
   await db.update(refunds).set({ status: r.ok ? "succeeded" : "failed", providerRefundId: r.refundId ?? null }).where(eq(refunds.id, refundId));
   if (!r.ok) { await audit(c, "order.refund_failed", "order", id, { amount: b.amount }); throw new ApiError(502, "refund_failed", "Provider rejected the refund", { detail: r.detail }); }
   const [total] = await db.select({ s: sql<number>`COALESCE(SUM(amount),0)` }).from(refunds).where(and(eq(refunds.paymentId, pay.id), eq(refunds.status, "succeeded")));

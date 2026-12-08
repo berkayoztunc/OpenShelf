@@ -16,6 +16,11 @@ export const mockManifests: Record<ProviderId, IntegrationManifest> = {
     { key: "environment", label: "Ortam", type: "select", required: true, options: [{ value: "sandbox", label: "Sandbox" }, { value: "production", label: "Canlı" }] },
     { key: "allowPaidPriceDiff", label: "Taksit komisyonuna izin ver (paidPrice > price)", type: "boolean" },
   ], [pw("apiKey", "API Key"), pw("secretKey", "Secret Key")], "https://docs.iyzico.com"),
+  tosla: m("tosla", "Tosla İşim", "Tosla İşim sanal POS, ortak ödeme sayfası (3D Secure, tek çekim). Kart bilgisi bu sunucuya hiç gelmez.", [
+    { key: "environment", label: "Ortam", type: "select", required: true, options: [{ value: "sandbox", label: "Test" }, { value: "production", label: "Canlı" }] },
+    { key: "clientId", label: "Client ID", type: "text", required: true },
+    { key: "apiUser", label: "API User", type: "text", required: true },
+  ], [pw("apiPass", "API Pass")], "https://tosla.com/isim-icin/gelistirici-merkezi"),
   geliver: m("geliver", "Geliver", "Çoklu kargo firması: teklif, etiket, takip, iptal.", [
     { key: "test", label: "Test modu (ücretsiz test gönderileri)", type: "boolean" },
     { key: "senderAddressId", label: "Gönderici adres ID (Geliver)", type: "text", required: true },

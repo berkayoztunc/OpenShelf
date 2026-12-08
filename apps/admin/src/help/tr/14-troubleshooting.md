@@ -47,7 +47,8 @@ Bu bölümde en sık karşılaşılan sorunları "belirti, neden, çözüm" düz
 | İade: "Sağlayıcı iadeyi desteklemiyor" (`refund_unsupported`) | Ödeme sağlayıcının iadesi yok | İadeyi sağlayıcının panelinden yapın |
 | İade: "Deneme/gerçek uyuşmazlığı" (`mock_mismatch`) | Sahte (mock) ödeme gerçek modda ya da gerçek ödeme mock modda iade ediliyor | Ödemenin türüne göre deneme modunu açın/kapatın. [Mock'u kapatma](/help/going-live#mock-u-kapatma) |
 | Deneme modu açılamıyor: `mock_not_allowed` | Sunucuda `ALLOW_MOCK` tanımlı değil | Yalnızca deneme/demo sitede `ALLOW_MOCK=true` tanımlayın, canlıda tanımlamayın |
-| Deneme modu açılamıyor: `real_payment_enabled` | Gerçek ödeme sağlayıcı etkin | Önce iyzico kartını devre dışı bırakın |
+| Deneme modu açılamıyor: `real_payment_enabled` | Gerçek ödeme sağlayıcı etkin | Önce etkin ödeme kartını (iyzico ya da Tosla İşim) devre dışı bırakın |
+| Ödeme sağlayıcısı açılamıyor: `payment_provider_conflict` | Öteki ödeme sağlayıcısı zaten açık; aynı anda yalnızca biri açık olabilir | Önce açık olanı kapatın, sonra bunu açın ([Tosla İşim](/help/integrations#tosla)) |
 | Deneme modu açılamıyor: `real_orders_in_flight` | Gerçek ödenmiş/hazırlanan/kargolanmış siparişler var | Bu siparişleri tamamlayın ya da teslim edin |
 | Gerçek entegrasyon değişmiyor: `mock_mode_active` | Deneme modu açık | **Sistem** sekmesinde kapatın |
 

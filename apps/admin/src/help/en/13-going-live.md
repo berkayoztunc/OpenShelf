@@ -97,6 +97,7 @@ Many integrations run their test (Sandbox) and live environments with different 
 | Integration | Check |
 |---|---|
 | iyzico | **Environment: Live**; the live API key and secret key; make sure your iyzico merchant account is approved |
+| Tosla İşim (instead of iyzico) | **Environment: Live**; the live Client ID, API User and API Pass. Cannot be on together with iyzico ([Tosla İşim](/help/integrations#tosla)) |
 | Geliver (shipping) | **Test mode (free test shipments)** is off (in test mode, shipments are not real); the sender address ID is correct |
 | Trendyol e-Faturam | The service address and user details belong to your live account; the e-Fatura / e-Arşiv series prefixes have been checked |
 | Trendyol Marketplace | The seller ID and keys are correct |

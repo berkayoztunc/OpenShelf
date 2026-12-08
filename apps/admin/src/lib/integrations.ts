@@ -11,7 +11,7 @@ export const useIntegrations = (enabled = true) =>
 export type CategoryId = "payments" | "shipping" | "invoicing" | "marketplace" | "analytics" | "messaging";
 export const CATEGORIES: { id: CategoryId }[] = ["payments", "shipping", "invoicing", "marketplace", "analytics", "messaging"].map((id) => ({ id: id as CategoryId }));
 const CATEGORY_OF: Record<string, CategoryId> = {
-  iyzico: "payments", geliver: "shipping", efaturam: "invoicing", trendyol: "marketplace",
+  iyzico: "payments", tosla: "payments", geliver: "shipping", efaturam: "invoicing", trendyol: "marketplace",
   meta: "analytics", ga4: "analytics", netgsm: "messaging", twilio: "messaging", cf_email: "messaging",
 };
 export const categoryOf = (provider: string): CategoryId => CATEGORY_OF[provider] ?? "marketplace";
@@ -19,7 +19,7 @@ export const categoryLabel = (id: CategoryId) => enumLabel("category", id);
 
 /** Setup checklist: the integrations a fresh store needs, each satisfied by any provider in `providers`. */
 export const CHECKLIST: { id: string; labelKey: MessageKey; providers: string[] }[] = [
-  { id: "payment", labelKey: "integrations.checklist.payment", providers: ["iyzico"] },
+  { id: "payment", labelKey: "integrations.checklist.payment", providers: ["iyzico", "tosla"] },
   { id: "shipping", labelKey: "integrations.checklist.shipping", providers: ["geliver"] },
   { id: "invoicing", labelKey: "integrations.checklist.invoicing", providers: ["efaturam"] },
   { id: "email", labelKey: "integrations.checklist.email", providers: ["cf_email"] },
@@ -29,12 +29,13 @@ export const CHECKLIST: { id: string; labelKey: MessageKey; providers: string[] 
 
 /** Guide anchors (section `integrations`) per provider; shown as "Setup guide" in the drawer. */
 export const GUIDE_ANCHOR: Record<string, string> = {
-  iyzico: "iyzico", trendyol: "trendyol", geliver: "geliver", efaturam: "e-faturam", meta: "meta-pixel-ve-donusum-api",
+  iyzico: "iyzico", tosla: "tosla", trendyol: "trendyol", geliver: "geliver", efaturam: "e-faturam", meta: "meta-pixel-ve-donusum-api",
   ga4: "google-analytics-4", netgsm: "netgsm", twilio: "twilio", cf_email: "cloudflare-e-posta",
 };
 /** Glossary terms worth showing in each provider drawer (only ids that exist in the registry are rendered). */
 export const PROVIDER_TERMS: Record<string, string[]> = {
   iyzico: ["hostedcheckout", "sandbox", "apikey", "refund"],
+  tosla: ["hostedcheckout", "sandbox", "apikey", "refund"],
   trendyol: ["webhook", "sku", "barcode", "channelprice"],
   geliver: ["carrier", "trackingno", "sandbox"],
   efaturam: ["efatura", "earsiv", "vkn", "kdv"],

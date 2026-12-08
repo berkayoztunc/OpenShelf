@@ -4,7 +4,7 @@ import { coupons, integrationConfigs, orderItems, orders, paymentEvents, payment
 import { confirmPurchase, InsufficientStockError, reserveStock, type JobSpec } from "@openshelf/core";
 import type { ProviderId } from "@openshelf/shared";
 import type { Db, Env } from "../env";
-import { getAdapter, isIntegrationEnabled, isMockMode, logIntegrationEvent } from "./integrations";
+import { getAdapter, getPaymentAdapter, isIntegrationEnabled, isMockMode, logIntegrationEvent } from "./integrations";
 import { PAYMENT_PROVIDER_IDS } from "../integrations/registry";
 import { purchaseEventId } from "./eventId";
 export { purchaseEventId };
@@ -95,7 +95,7 @@ export async function recheckPayment(env: Env, db: Db, orderId: string): Promise
   if (!pay?.providerToken) return { result: "no_payment", orderStatus: o.status };
   if (pay.status === "succeeded" && !["awaiting_payment", "pending", "cancelled"].includes(o.status)) return { result: "already_paid", providerStatus: "succeeded", orderStatus: o.status };
   const providerId = pay.provider as ProviderId;
-  const a = await getAdapter<PaymentProvider>(env, db, providerId);
+  const a = await getPaymentAdapter<PaymentProvider>(env, db, providerId);
   if (!a) throw new Error("payment_provider_unavailable");
   const ev = await a.adapter.retrieve(pay.providerToken);
   if (ev.status !== "succeeded") return { result: ev.status === "pending" ? "pending" : "not_paid", providerStatus: ev.status, orderStatus: o.status };

@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { integrationConfigs, integrationEvents, storeSettings } from "@openshelf/db";
 import { mockFactories, noNetworkFetch, type MockDeps } from "@openshelf/integration-mock";
 import type { AdapterDeps, IntegrationCredentials, OpenShelfIntegration, IntegrationManifest } from "@openshelf/integration-sdk";
 import { PROVIDER_IDS, SystemSettings, type ProviderId } from "@openshelf/shared";
 import type { Db, Env } from "../env";
 import { decryptJson, encryptJson, toBytes } from "./crypto";
-import { getFactory, getMockFactory } from "../integrations/registry";
+import { getFactory, getMockFactory, PAYMENT_PROVIDER_IDS } from "../integrations/registry";
 import { ApiError } from "./http";
 import { scrub } from "./log";
 
@@ -83,6 +83,12 @@ export async function saveIntegration(env: Env, db: Db, provider: ProviderId, in
     if (v === null) delete merged[k];
     else if (v !== "") merged[k] = v;
   }
+  if (input.enabled && PAYMENT_PROVIDER_IDS.includes(provider)) {
+    // One card payment provider at a time: the storefront, its logos and every new checkout follow the enabled one.
+    const [other] = await db.select({ p: integrationConfigs.provider }).from(integrationConfigs)
+      .where(and(inArray(integrationConfigs.provider, PAYMENT_PROVIDER_IDS), ne(integrationConfigs.provider, provider), eq(integrationConfigs.enabled, true))).limit(1);
+    if (other) throw new ApiError(409, "payment_provider_conflict", `Another payment provider (${other.p}) is enabled. Only one payment provider can be active: disable ${other.p} first, then enable ${provider}.`, { enabledProvider: other.p });
+  }
   if (input.enabled) {
     const r = manifest.schema.safeParse({ config: input.config, secrets: merged });
     if (!r.success) throw new ApiError(400, "validation_error", "Invalid integration configuration", r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
@@ -112,6 +118,15 @@ export async function getAdapter<T extends OpenShelfIntegration = OpenShelfInteg
   const config = (row.configPublic as Record<string, unknown>) ?? {};
   const creds: IntegrationCredentials = { config, secrets };
   return { adapter: factory.create(creds, adapterDeps()) as T, config, secrets };
+}
+
+/**
+ * Adapter for an EXISTING payment (callback, re-check, refund): works with the provider that took it even after the store switched to
+ * another payment provider (stored credentials, enabled or not). New checkouts use `activePaymentProvider` instead.
+ */
+export async function getPaymentAdapter<T extends OpenShelfIntegration = OpenShelfIntegration>(env: Env, db: Db, provider: ProviderId) {
+  try { return await getAdapter<T>(env, db, provider, false); }
+  catch { return null; } // stored config no longer valid for the adapter: treat as not configured
 }
 
 export async function testIntegration(env: Env, db: Db, provider: ProviderId): Promise<{ ok: boolean; detail: string }> {

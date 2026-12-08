@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
-import { storeSettings } from "@openshelf/db";
+import { and, eq, inArray } from "drizzle-orm";
+import { integrationConfigs, storeSettings } from "@openshelf/db";
 import { SETTING_GROUPS, announcementActive, type SettingGroup, type SettingsOf } from "@openshelf/shared";
 import type { Db } from "../env";
+import { PAYMENT_PROVIDER_IDS } from "../integrations/registry";
 
 const TTL_MS = 30_000;
 const cache = new Map<SettingGroup, { at: number; value: unknown }>();
@@ -35,6 +36,11 @@ export const LEGAL_TITLES: Record<string, string> = { kvkk: "KVKK Aydınlatma Me
 /** Public subset for /api/store/config. No secrets; media ids resolved to URLs. */
 export async function publicConfig(db: Db) {
   const s = await getAllSettings(db);
+  // Which card payment provider checkout uses (only one can be enabled): the storefront shows its marks. Mock mode pays through the
+  // first provider's mock, as activePaymentProvider does.
+  const [pay] = await db.select({ p: integrationConfigs.provider }).from(integrationConfigs)
+    .where(and(inArray(integrationConfigs.provider, PAYMENT_PROVIDER_IDS), eq(integrationConfigs.enabled, true))).limit(1);
+  const paymentProvider = s.system.mockMode === true ? PAYMENT_PROVIDER_IDS[0]! : (pay?.p ?? null);
   const { tracking } = s;
   const legal: Record<string, string> = {};
   for (const [k, title] of Object.entries(LEGAL_TITLES)) if ((s.legal as Record<string, string>)[k]?.trim()) legal[k] = title;
@@ -56,5 +62,6 @@ export async function publicConfig(db: Db) {
     merchandising: { defaultSort: s.merchandising.defaultSort, pinnedCount: s.merchandising.pinned.length, trendyolLink: s.merchandising.trendyolLink },
     locales: { default: s.general.defaultLocale, available: s.general.locales },
     mockMode: s.system.mockMode === true,
+    paymentProvider,
   };
 }

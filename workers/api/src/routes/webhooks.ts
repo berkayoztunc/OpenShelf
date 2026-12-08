@@ -7,7 +7,7 @@ import { timingSafeEqual } from "../lib/crypto";
 import { shipmentIdFromWebhook, TRACK_JOB } from "../lib/shipmentTracking";
 import type { AppEnv, Env } from "../env";
 import { ApiError, notFound } from "../lib/http";
-import { getAdapter, logIntegrationEvent } from "../lib/integrations";
+import { getAdapter, getPaymentAdapter, logIntegrationEvent } from "../lib/integrations";
 import { PAYMENT_PROVIDER_IDS } from "../integrations/registry";
 import { handlePaymentEvent } from "../lib/payments";
 import { enforceRateLimit } from "../middleware/security";
@@ -19,7 +19,8 @@ async function verifyAndHandle(c: Context<AppEnv>, providerParam: string) {
   const id = providerParam as ProviderId;
   if (!(PAYMENT_PROVIDER_IDS as string[]).includes(id)) throw notFound("Payment provider");
   const db = c.get("db");
-  const a = await getAdapter<PaymentProvider>(c.env as Env, db, id);
+  // also a provider the store has switched away from: its pending payments still complete
+  const a = await getPaymentAdapter<PaymentProvider>(c.env as Env, db, id);
   if (!a) throw notFound("Payment provider");
   const raw = c.req.method === "GET" ? "" : await c.req.text();
   const req = new Request(c.req.url, { method: c.req.method, headers: c.req.raw.headers, ...(c.req.method === "GET" ? {} : { body: raw }) });

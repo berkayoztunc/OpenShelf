@@ -100,6 +100,64 @@ Arka plan işlerinin ([outbox](term:outbox)) durumları: **Sırada**, **Çalış
 
 **Maliyet:** Komisyon, taksit ve hesaba geçiş süreleri iyzico sözleşmenize bağlıdır. OpenShelf komisyon almaz.
 
+## Tosla İşim {#tosla}
+
+**Ne işe yarar:** iyzico'ya alternatif kredi kartı ödemesi. Müşteri Tosla'nın **ortak ödeme sayfasında** ([hosted checkout](term:hostedcheckout)) 3D Secure ile öder; kart bilgisi OpenShelf'e uğramaz. Ödemeler her zaman **tek çekim**dir (taksit yok).
+
+> [!WARNING]
+> Aynı anda **yalnızca bir** ödeme sağlayıcısı açık olabilir: iyzico **ya da** Tosla İşim. Biri açıkken öteki etkinleştirilmek istenirse "Aynı anda yalnızca bir ödeme sağlayıcısı etkin olabilir" hatası çıkar; önce açık olanı kapatın. Tosla açıkken vitrindeki iyzico logoları kalkar, yerine yalnızca Visa · Mastercard · Troy işaretleri görünür. Kapattığınız sağlayıcıyla alınmış eski ödemeler (iade, ödemeyi yeniden sorgulama, geç gelen dönüş) kayıtlı bilgileriyle çalışmaya devam eder; bilgileri silmeyin.
+
+**Ne gerekir:** Onaylı bir Tosla İşim üye işyeri hesabı.
+
+### Bilgiler nereden alınır?
+
+1. Tosla İşim üye işyeri paneline girin (isim.tosla.com).
+2. **İşyeri Bilgileri → API Bilgileri**'nde **Sanal POS API Bilgileri**'ni işaretleyip **SMS ile gönder**'e basın.
+3. **Client ID**, **API User** ve **API Pass** başvuruda verdiğiniz cep telefonuna SMS ile gelir.
+
+### Hangi alana yazılır?
+
+**Entegrasyonlar → Tosla İşim → Yapılandır**:
+
+| Alan | Ne yazılır | Dikkat |
+|---|---|---|
+| **Ortam** | **Test** veya **Canlı** | Test'te `prepentegrasyon.tosla.com`, canlıda `entegrasyon.tosla.com` kullanılır. Bilgiler ortamla eşleşmelidir. |
+| **Client ID** | SMS ile gelen müşteri numarası | Yalnızca rakam. |
+| **API kullanıcısı (API User)** | SMS ile gelen API kullanıcı adı | |
+| **API şifresi (API Pass)** (gizli) | SMS ile gelen API şifresi | Başkasıyla paylaşmayın. |
+
+**Dönüş adresi:** Ödeme sonucu müşterinin tarayıcısıyla `https://magazaniz.com/api/store/payment/callback/tosla` adresine gelir; panelde ayrıca tanımlamanız gerekmez. Sistem bu dönüşü Tosla'nın imzasıyla (hash) doğrular, canlı ortamda ödemeyi ayrıca sunucudan Tosla'ya sorar; kararı bu sorgu verir.
+
+### Test
+
+1. Ortamı **Test** yapın. Tosla'nın geliştirici merkezinde yayımladığı **test üye işyeri** bilgilerini (Client ID, API User, API Pass) girin, **Kaydet**, **Bağlantıyı test et**.
+2. Vitrinde bir ürün alın; Tosla'nın **test kartlarıyla** ödeyin (güncel kartlar Tosla geliştirici merkezindedir).
+3. Siparişin **Ödendi** olduğunu doğrulayın, ardından bir **İade** deneyin.
+
+> [!NOTE]
+> Tosla test ortamında ödeme sorgulama servisini kapalı tutar. Bu yüzden testte siparişteki **Ödemeyi yeniden kontrol et** düğmesi hata verir; canlıda çalışır.
+
+### Canlıya geçiş
+
+1. Üye işyeriniz canlı için onaylıdır.
+2. **Ortam**'ı **Canlı** yapın ve canlı Client ID / API User / API Pass'i girin; kaydedin ve test edin.
+3. Gerçek kartla düşük tutarlı bir sipariş verin, iade edin.
+4. Mock modunun kapalı olduğundan emin olun ([Yayına geçiş](/help/going-live#mock-u-kapatma)).
+
+### İade nasıl gider?
+
+- **Aynı gün, tam tutar** iadede sistem önce **iptal** (void) dener: banka gün sonundan önce işlem tamamen iptal edilir, müşterinin kartına hiç yansımaz. Gün kapanmışsa banka reddeder ve sistem otomatik olarak normal **iade**ye geçer.
+- **Kısmi iade** her zaman normal iade olarak gider.
+
+### Yaygın hatalar
+
+- Test bilgilerini canlı ortamda (veya tersini) kullanmak: "hash hatası" (997) ya da "üye işyeri kullanıcısı bulunamadı" (202).
+- Sunucu saatinin çok kayması: Tosla, istek saatinin kendi saatinden en fazla 1 saat farklı olmasını ister.
+- Para birimi: Tosla İşim yalnızca **TL** ile çalışır.
+- iyzico açıkken Tosla'yı açmaya çalışmak: önce iyzico'yu kapatın.
+
+**Maliyet:** Komisyon ve hesaba geçiş süreleri Tosla sözleşmenize bağlıdır. OpenShelf komisyon almaz.
+
 ## Trendyol
 
 **Ne işe yarar:** Stok ve fiyatı Trendyol'a gönderir, Trendyol siparişlerini siparişler listenize alır (yaklaşık her 15 dakikada bir mutabakat), ürünleri SKU/barkod ile eşler ve stok düşümünü kaydeder.

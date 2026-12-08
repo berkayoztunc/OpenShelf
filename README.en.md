@@ -46,7 +46,7 @@ A small or mid-sized business should be able to run a professional store without
 
 - **One deployment:** storefront (`/`), admin (`/admin/`) and API (`/api/*`, `/webhooks/*`, `/media/*`, `/feeds/*`, `/mcp`) are served by the same Worker.
 - **Your data:** every record lives in your own D1 database; integration secrets are encrypted with AES-256-GCM.
-- **Built for Türkiye:** iyzico, Trendyol Marketplace, Trendyol e-Faturam, Geliver and Netgsm integrated out of the box; VAT, e-Archive invoices and KVKK flows built in.
+- **Built for Türkiye:** iyzico or Tosla İşim, Trendyol Marketplace, Trendyol e-Faturam, Geliver and Netgsm integrated out of the box; VAT, e-Archive invoices and KVKK flows built in.
 - **Low running cost:** no servers, containers or separate database; it runs on Cloudflare's serverless platform.
 
 ## Features
@@ -89,6 +89,7 @@ Integrations are enabled from the admin panel; API keys are stored encrypted in 
 | Integration | Scope | Docs |
 |---|---|---|
 | **iyzico** | Hosted checkout, webhooks, refunds | [iyzico](docs/integrations/iyzico.md) |
+| **Tosla İşim** | Instead of iyzico: hosted 3D page (single payment), void/refund | [Tosla İşim](docs/integrations/tosla.md) |
 | **Trendyol Marketplace** | Product matching and listing, stock/price sync, order import, returns, customer questions, finance; API console with 80+ operations | [Trendyol](docs/integrations/trendyol.md) |
 | **Trendyol e-Faturam** | e-Invoice / e-Archive issuing, cancellation, incoming invoices; optional fixed-IP relay | [e-Faturam](docs/integrations/efaturam.md) |
 | **Geliver** | Multi-carrier quotes, labels, automatic shipment tracking (webhook + scheduled check) | [Geliver](docs/integrations/geliver.md) |

@@ -23,14 +23,14 @@ export const noNetworkFetch: AdapterDeps["fetch"] = () => { throw new Error("Net
 /** FNV-1a: deterministic short ids from an input string. */
 const h32 = (s: string) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, "0"); };
 
-class MockIyzico implements PaymentProvider {
-  readonly id = "iyzico" as const;
-  constructor(private d: MockDeps) {}
+/** Mock card payment, shared by every payment provider id (iyzico, tosla). */
+class MockPayment implements PaymentProvider {
+  constructor(readonly id: "iyzico" | "tosla", private d: MockDeps) {}
   async validateConfig() {}
   async healthCheck() { return { ok: true, detail: "mock mode: no external call made" }; }
   async createCheckout(input: CheckoutInput): Promise<CheckoutSession> {
     const token = await mockPayToken(this.d.encryptionKey, input.orderId);
-    await recordMock(this.d.db, { channel: "payment", to: input.buyer.email, subject: `Mock checkout created for ${input.orderNumber}`, body: `${(input.amount / 100).toFixed(2)} ${input.currency}`, meta: { provider: "iyzico", orderId: input.orderId, token } });
+    await recordMock(this.d.db, { channel: "payment", to: input.buyer.email, subject: `Mock checkout created for ${input.orderNumber}`, body: `${(input.amount / 100).toFixed(2)} ${input.currency}`, meta: { provider: this.id, orderId: input.orderId, token } });
     return { providerToken: token, redirectUrl: `${this.d.apiOrigin}/mock/pay/${token}` };
   }
   async verifyWebhook(request: Request, rawBody: string): Promise<PaymentEvent> {
@@ -49,7 +49,7 @@ class MockIyzico implements PaymentProvider {
     return { eventId: `mock:${providerToken}:pending`, providerTxId: `mock_tx_${h32(providerToken)}`, orderId: p?.orderId ?? "", status: "pending", amount: p?.amount ?? 0, currency: p?.currency ?? "TRY", raw: { mock: true } };
   }
   async refund(input: RefundInput): Promise<RefundResult> {
-    await recordMock(this.d.db, { channel: "payment", subject: "Mock refund", body: `${(input.amount / 100).toFixed(2)} ${input.currency}`, meta: { provider: "iyzico", providerTxId: input.providerTxId, reason: input.reason } });
+    await recordMock(this.d.db, { channel: "payment", subject: "Mock refund", body: `${(input.amount / 100).toFixed(2)} ${input.currency}`, meta: { provider: this.id, providerTxId: input.providerTxId, reason: input.reason } });
     return { ok: true, refundId: `mock_refund_${h32(input.providerTxId + input.amount)}` };
   }
 }
@@ -169,7 +169,8 @@ const f = (id: ProviderId, create: (d: MockDeps) => OpenShelfIntegration): MockF
 
 /** Real manifest shape, zero network I/O, deterministic fake results. `creds` (real secrets) are deliberately ignored. */
 export const mockFactories: Record<ProviderId, MockFactory> = {
-  iyzico: f("iyzico", (d) => new MockIyzico(d)),
+  iyzico: f("iyzico", (d) => new MockPayment("iyzico", d)),
+  tosla: f("tosla", (d) => new MockPayment("tosla", d)),
   geliver: f("geliver", (d) => new MockGeliver(d)),
   efaturam: f("efaturam", (d) => new MockEfaturam(d)),
   trendyol: f("trendyol", (d) => new MockTrendyol(d)),

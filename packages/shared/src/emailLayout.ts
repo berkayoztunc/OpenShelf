@@ -58,7 +58,7 @@ export function formatMinor(minor: number, currency: string, lang: Lang): string
   catch { return `${(minor / 100).toFixed(2)} ${currency}`; }
 }
 
-const PROVIDERS: Record<string, string> = { iyzico: "iyzico", paytr: "PayTR", stripe: "Stripe", mock: "Mock", trendyol: "Trendyol" };
+const PROVIDERS: Record<string, string> = { iyzico: "iyzico", tosla: "Tosla", paytr: "PayTR", stripe: "Stripe", mock: "Mock", trendyol: "Trendyol" };
 
 export function buildOrderSummary(i: OrderSummaryInput, lang: Lang): OrderSummary {
   const t = T[lang]; const m = (v: number) => formatMinor(v, i.currency, lang);

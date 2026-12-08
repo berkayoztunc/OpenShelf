@@ -29,6 +29,8 @@ export interface StoreConfig {
   locales?: Locale[];
   /** True while the API runs in mock mode (fake payments, nothing is sent). */
   mockMode?: boolean;
+  /** The enabled card payment provider (only one at a time); null when none is set up yet. */
+  paymentProvider?: "iyzico" | "tosla" | null;
 }
 
 export const LEGAL_KEYS = ["distanceSales", "kvkk", "privacy", "returns", "cookies"] as const;
