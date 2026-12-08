@@ -119,6 +119,10 @@ app.get("/health", async (c) => {
     ok: dbOk, db: dbOk ? "ok" : "error (migrations not applied?)", setup,
     encryptionKey: key === null ? "ok" : c.env.APP_ENCRYPTION_KEY?.trim() ? "invalid" : "missing",
     setupToken: c.env.SETUP_TOKEN?.trim() ? "set" : "missing",
+    // Build identity (public info, only present when a deployer sets the vars): lets a deploy confirm the new code is live.
+    ...(c.env.OPENSHELF_COMMIT ? { commit: c.env.OPENSHELF_COMMIT } : {}),
+    ...(c.env.OPENSHELF_VERSION ? { version: c.env.OPENSHELF_VERSION } : {}),
+    ...(c.env.OPENSHELF_STORE_ID ? { storeId: c.env.OPENSHELF_STORE_ID } : {}),
   });
 });
 

@@ -19,6 +19,10 @@ export interface Env {
   /** Mock mode can only be enabled when "true" (or ENVIRONMENT === "development"). Unset on deployed Workers = not allowed. */
   ALLOW_MOCK?: string;
   ENVIRONMENT?: string;
+  /** Set as vars by the multi-store deployer (never secrets): reported by /health so a deploy can verify what is live. */
+  OPENSHELF_STORE_ID?: string;
+  OPENSHELF_VERSION?: string;
+  OPENSHELF_COMMIT?: string;
 }
 export type Db = DrizzleD1Database<typeof schema>;
 export interface AdminCtx { id: string; email: string; name: string; role: Role; totpEnabled: boolean; sessionHash: string; csrfToken: string }

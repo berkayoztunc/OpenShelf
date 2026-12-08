@@ -28,3 +28,27 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+
+  # Every migration must be "expand only" (no DROP/RENAME/ALTER COLUMN, no NOT NULL without DEFAULT, never edit a
+  # released migration): deployers run migrations before switching code and may roll the code back, so the previous
+  # version has to keep working on the new schema. Same rule the multi-store deployer enforces before a release.
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Migration lint (expand only)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No base commit to compare with — skipped."; exit 0
+          fi
+          FROM=$(git merge-base "$BASE" "$HEAD_SHA")   # a PR whose base moved on is compared with its fork point
+          node tooling/ci/migration-lint.mjs --repo . --from "$FROM" --to "$HEAD_SHA"
