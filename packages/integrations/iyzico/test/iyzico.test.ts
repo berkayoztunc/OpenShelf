@@ -63,8 +63,14 @@ describe("retrieve / webhook", () => {
     expect(ev).toMatchObject({ status: "succeeded", amount: 15050, orderId: "o1", providerTxId: "999" });
     await expect(a.retrieve("T", { orderId: "o1", amount: 100, currency: "TRY" })).rejects.toBeInstanceOf(PaymentMismatchError);
   });
-  it("rejects paidPrice != price and basketId mismatch", async () => {
-    await expect(mk(async () => json({ ...retrieveOk, paidPrice: "160" })).retrieve("T")).rejects.toBeInstanceOf(PaymentMismatchError);
+  it("accepts installment commission (paidPrice > price) at the order amount", async () => {
+    // seen live: cart 2980.00, 3090.10 charged in installments; the callback was rejected and the paid order expired
+    const ev = await mk(async () => json({ ...retrieveOk, price: "2980.0", paidPrice: "3090.1", installment: 3 })).retrieve("T", { orderId: "o1", amount: 298000, currency: "TRY" });
+    expect(ev).toMatchObject({ status: "succeeded", amount: 298000 });
+    expect(ev.raw).toMatchObject({ paidPrice: 309010, installment: 3 });
+  });
+  it("rejects paidPrice < price and basketId mismatch", async () => {
+    await expect(mk(async () => json({ ...retrieveOk, paidPrice: "140" })).retrieve("T")).rejects.toBeInstanceOf(PaymentMismatchError);
     await expect(mk(async () => json({ ...retrieveOk, basketId: "zzz" })).retrieve("T", { orderId: "o1", amount: 15050, currency: "TRY" })).rejects.toBeInstanceOf(PaymentMismatchError);
     await expect(mk(async () => json({ ...retrieveOk, basketId: undefined })).retrieve("T")).rejects.toBeInstanceOf(PaymentMismatchError);
   });

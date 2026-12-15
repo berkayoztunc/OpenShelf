@@ -136,7 +136,7 @@ Sipariş, ancak şu kontroller geçildikten sonra **Ödendi** olur:
 | Durum | Ne olur | Siz ne yaparsınız |
 |---|---|---|
 | **Tutar uyuşmazlığı** | Sipariş **Ödendi** olmaz; hata **Entegrasyon olayları** ekranına yazılır ("tutar/para birimi uyuşmazlığı"). | iyzico panelinde ödemeyi inceleyin; gerekirse müşteriyle iletişime geçin. |
-| **Taksit komisyonu farkı** | iyzico, taksitli ödemelerde ödenen tutarı artırabilir. İyzico kartındaki **Taksit komisyonuna izin ver** kapalıysa ödeme reddedilir. | Taksit sunuyorsanız bu seçeneği bilerek açın; komisyonun kime ait olduğunu iyzico sözleşmenizden doğrulayın. |
+| **Taksit komisyonu farkı** | iyzico, taksitli ödemelerde müşteriden vade farkı alabilir; kartdan çekilen tutar sipariş tutarından yüksek olur. OpenShelf bu farkı kabul eder; sipariş tutarı yine birebir kontrol edilir. Çekilen tutar sipariş tutarından **düşükse** ödeme reddedilir. | Vade farkının kime ait olduğunu iyzico sözleşmenizden doğrulayın. |
 | **Geç ödeme** | Müşteri ödemeyi, rezervasyon süresi dolup sipariş **İptal edildi** olduktan sonra tamamlar. Sipariş yeniden açılmaz; olay "elle iade gerekir" uyarısıyla **Entegrasyon olayları**'na yazılır. | Ödemeyi iyzico panelinden veya sipariş sayfasından iade edin ve müşteriyi bilgilendirin. |
 | **Ödeme başarısız** | Ödeme "Başarısız" olur; sipariş **Ödeme bekleniyor**'da kalır, süre dolunca iptal olur. | Gerekmez; müşteri tekrar deneyebilir. |
 

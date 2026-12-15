@@ -11,7 +11,6 @@ export { iyzicoAuthHeader, webhookSignature } from "./auth";
 export const configSchema = z.object({
   config: z.object({
     environment: z.enum(["sandbox", "production"]).default("sandbox"),
-    allowPaidPriceDiff: z.boolean().default(false), // allow installment commission (paidPrice > price)
   }),
   secrets: z.object({ apiKey: z.string().min(8), secretKey: z.string().min(8) }),
 });
@@ -22,7 +21,6 @@ export const manifest: IntegrationManifest = {
   docsUrl: "https://docs.iyzico.com",
   publicFields: [
     { key: "environment", label: "Ortam", type: "select", required: true, options: [{ value: "sandbox", label: "Sandbox" }, { value: "production", label: "Canlı" }] },
-    { key: "allowPaidPriceDiff", label: "Taksit komisyonuna izin ver (paidPrice > price)", type: "boolean" },
   ],
   secretFields: [
     { key: "apiKey", label: "API Key", secret: true, required: true, type: "password" },
@@ -135,15 +133,17 @@ export class IyzicoAdapter implements PaymentProvider {
     // NOTE: the response's conversationId only echoes THIS retrieve request, so it says nothing about the order. basketId is the
     // order id we set at initialize; the caller matches it (and the amount) against the stored payment.
     if (!r.basketId) throw new PaymentMismatchError("missing basketId");
+    // price is what we asked for (checked against the order by the caller). paidPrice is what the card was charged: on an
+    // installment payment iyzico adds the installment fee the buyer pays (paidPrice > price). The money is taken either way,
+    // so that difference is accepted; rejecting it only lost paid orders. Less than price was never asked for: rejected.
     const price = toMinor(r.price), paid = toMinor(r.paidPrice);
-    if (!this.p.config.allowPaidPriceDiff && paid !== price) throw new PaymentMismatchError(`paidPrice ${paid} != price ${price}`);
-    if (this.p.config.allowPaidPriceDiff && paid < price) throw new PaymentMismatchError("paidPrice below price");
+    if (!Number.isFinite(paid) || paid < price) throw new PaymentMismatchError(`paidPrice ${paid} below price ${price}`);
     let status: PaymentEvent["status"] = "pending";
     if (r.paymentStatus === "SUCCESS") status = r.fraudStatus === 1 ? "succeeded" : r.fraudStatus === 0 ? "pending" : "failed";
     else if (r.paymentStatus === "FAILURE") status = "failed";
     const ev: PaymentEvent = {
       eventId: `iyz:${providerToken}:${status}`, providerTxId: String(r.paymentId ?? providerToken), orderId: r.basketId,
-      status, amount: price, currency: r.currency, raw: { paymentStatus: r.paymentStatus, fraudStatus: r.fraudStatus, paymentId: r.paymentId },
+      status, amount: price, currency: r.currency, raw: { paymentStatus: r.paymentStatus, fraudStatus: r.fraudStatus, paymentId: r.paymentId, paidPrice: paid, installment: r.installment },
     };
     if (expected) assertPaymentMatches(ev, expected);
     return ev;

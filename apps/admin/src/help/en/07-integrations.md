@@ -72,7 +72,6 @@ The states of background jobs ([outbox](term:outbox)): **Pending**, **Running**,
 | Field | What to enter | Watch out for |
 |---|---|---|
 | **Environment** | **Sandbox (test)** or **Live** | Sandbox uses `sandbox-api.iyzipay.com`, live uses `api.iyzipay.com`. The keys must match the environment. |
-| **Allow installment commission** | Whether to accept it if iyzico increases the amount on an instalment payment | When off, if the amount the customer paid differs from the order amount, the payment is not verified. Turn it on deliberately if you offer instalments. |
 | **API key** (secret) | The sandbox or live API key | |
 | **Secret key** (secret) | The secret key | Do not share it with anyone. |
 
@@ -94,7 +93,7 @@ The states of background jobs ([outbox](term:outbox)): **Pending**, **Running**,
 ### Common errors {#yaygin-hatalar}
 
 - Using a sandbox key in the live environment (or the other way round): an "authentication" error.
-- Amount mismatch: an instalment commission or currency difference; see **Allow installment commission**.
+- Amount mismatch: the card was charged less than the order amount, or in another currency. An instalment fee (charged amount higher) is not a mismatch: the payment is confirmed.
 - Missing buyer ID/address details: iyzico may require some fields; if the payment is rejected, look at **Integration events**.
 - Not defining the webhook: the browser return works, but if the customer closes the page the payment may show up late.
 

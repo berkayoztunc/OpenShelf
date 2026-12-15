@@ -136,7 +136,7 @@ An order becomes **Paid** only after these checks pass:
 | Situation | What happens | What you do |
 |---|---|---|
 | **Amount mismatch** | The order does not become **Paid**; an error is written to the **Integration events** screen ("amount/currency mismatch"). | Examine the payment in the iyzico panel; contact the customer if needed. |
-| **Instalment commission difference** | iyzico may increase the amount paid on instalment payments. If **Allow installment commission** on the iyzico card is off, the payment is rejected. | If you offer instalments, turn this option on deliberately; confirm in your iyzico contract who bears the commission. |
+| **Instalment commission difference** | On instalment payments iyzico may charge the customer an instalment fee, so the card is charged more than the order amount. OpenShelf accepts that difference; the order amount itself is still matched exactly. If the card was charged **less** than the order amount, the payment is rejected. | Confirm in your iyzico contract who bears the instalment fee. |
 | **Late payment** | The customer completes the payment after the reservation time has run out and the order is **Cancelled**. The order is not reopened; the event is written to **Integration events** with a "manual refund needed" warning. | Refund the payment from the iyzico panel or the order page and inform the customer. |
 | **Payment failed** | The payment becomes "Failed"; the order stays in **Awaiting payment** and is cancelled when the time runs out. | Nothing needed; the customer can try again. |
 

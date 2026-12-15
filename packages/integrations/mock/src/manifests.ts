@@ -14,7 +14,6 @@ const pw = (key: string, label: string, help?: string) => ({ key, label, secret:
 export const mockManifests: Record<ProviderId, IntegrationManifest> = {
   iyzico: m("iyzico", "iyzico", "iyzico CheckoutForm (hosted payment page). Card data never touches this server.", [
     { key: "environment", label: "Ortam", type: "select", required: true, options: [{ value: "sandbox", label: "Sandbox" }, { value: "production", label: "Canlı" }] },
-    { key: "allowPaidPriceDiff", label: "Taksit komisyonuna izin ver (paidPrice > price)", type: "boolean" },
   ], [pw("apiKey", "API Key"), pw("secretKey", "Secret Key")], "https://docs.iyzico.com"),
   tosla: m("tosla", "Tosla İşim", "Tosla İşim sanal POS, ortak ödeme sayfası (3D Secure, tek çekim). Kart bilgisi bu sunucuya hiç gelmez.", [
     { key: "environment", label: "Ortam", type: "select", required: true, options: [{ value: "sandbox", label: "Test" }, { value: "production", label: "Canlı" }] },

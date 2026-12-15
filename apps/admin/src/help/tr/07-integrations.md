@@ -72,7 +72,6 @@ Arka plan işlerinin ([outbox](term:outbox)) durumları: **Sırada**, **Çalış
 | Alan | Ne yazılır | Dikkat |
 |---|---|---|
 | **Ortam** | **Sandbox (test)** veya **Canlı** | Sandbox'ta `sandbox-api.iyzipay.com`, canlıda `api.iyzipay.com` kullanılır. Anahtarlar ortamla eşleşmelidir. |
-| **Taksit komisyonuna izin ver** | Taksitli ödemede iyzico tutarı artırırsa kabul edilsin mi | Kapalıyken müşterinin ödediği tutar sipariş tutarından farklıysa ödeme doğrulanmaz. Taksit sunuyorsanız bilerek açın. |
 | **API anahtarı (API Key)** (gizli) | Sandbox veya canlı API anahtarı | |
 | **Gizli anahtar (Secret Key)** (gizli) | Gizli anahtar | Başkasıyla paylaşmayın. |
 
@@ -94,7 +93,7 @@ Arka plan işlerinin ([outbox](term:outbox)) durumları: **Sırada**, **Çalış
 ### Yaygın hatalar
 
 - Sandbox anahtarını canlı ortamda (veya tersini) kullanmak: "kimlik doğrulama" hatası.
-- Tutar uyuşmazlığı: taksit komisyonu veya para birimi farkı; **Taksit komisyonuna izin ver**'e bakın.
+- Tutar uyuşmazlığı: çekilen tutar sipariş tutarından düşük ya da para birimi farklı. Taksit vade farkı (çekilen tutar daha yüksek) uyuşmazlık sayılmaz, ödeme onaylanır.
 - Alıcı kimlik/adres bilgisi eksikliği: iyzico bazı alanları zorunlu isteyebilir; ödeme reddedilirse **Entegrasyon olayları**'na bakın.
 - Webhook'un tanımlanmaması: tarayıcı dönüşü çalışır ama müşteri sayfayı kapatırsa ödeme geç görünebilir.
 
