@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TR_GEO } from "@openshelf/shared/src/trGeo";
-import { addressProblems } from "../pages/Checkout";
+import { addressProblems, EMAIL_RE } from "../pages/Checkout";
 
 const A = { fullName: "Ayşe Yılmaz", phone: "+905551112233", line1: "Atatürk Cad. No 1", line2: "", city: "Mersin", district: "Yenişehir", postalCode: "", country: "TR" };
 
@@ -23,5 +23,13 @@ describe("checkout address", () => {
   it("other countries keep free text and an optional district", () => {
     expect(addressProblems({ ...A, country: "DE", city: "Berlin", district: "" })).toEqual([]);
     expect(addressProblems({ ...A, country: "DE", city: "", fullName: " " })).toEqual(["fullName", "city"]);
+  });
+  it("checks the API's rules too, so the shopper never gets a bare 'Invalid request'", () => {
+    expect(addressProblems({ ...A, country: "Türkiye" })).toEqual([]);   // iOS autofill: mapped to TR when sent
+    expect(addressProblems({ ...A, country: "Almanya", city: "Berlin" })).toEqual(["country"]);
+    expect(addressProblems({ ...A, phone: "0532" })).toEqual(["phone"]);
+    expect(addressProblems({ ...A, line1: "Ev" })).toEqual(["line1"]);
+    expect(EMAIL_RE.test("ayse@gmail.com")).toBe(true);
+    for (const bad of ["ayse@gmail", "ayşe@gmail.com", "ayse..y@gmail.com", "ayse@gmail.c", "ayse @gmail.com"]) expect(EMAIL_RE.test(bad)).toBe(false);
   });
 });

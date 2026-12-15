@@ -19,10 +19,16 @@ import { legalTitle, useConfig } from "../store/ConfigContext";
 import { getAttribution, getConsent, track } from "../tracking";
 
 const isTurkey = (country?: string) => /^(tr|türkiye|turkiye|turkey)$/i.test((country ?? "").trim());
+/** Same rule as the API (zod email): a looser check let addresses through that the server then rejected as "Invalid request". */
+export const EMAIL_RE = /^(?!\.)(?!.*\.\.)([A-Z0-9_'+\-.]*)[A-Z0-9_+-]@([A-Z0-9][A-Z0-9-]*\.)+[A-Z]{2,}$/i;
 const TR_CITIES = TR_GEO.map((c) => c[1]);
 /** Missing required address fields. In Turkey the province and district must be ones from the list. */
 export function addressProblems(a: Address): (keyof Address)[] {
   const bad = (["fullName", "phone", "line1", "city", "country"] as const).filter((k) => !a[k]?.trim()) as (keyof Address)[];
+  // the API's minimum lengths, checked here so the shopper sees which field to fix
+  if (!bad.includes("phone") && a.phone.trim().length < 5) bad.push("phone");
+  if (!bad.includes("line1") && a.line1.trim().length < 3) bad.push("line1");
+  if (!bad.includes("country") && !isTurkey(a.country) && !/^[a-z]{2}$/i.test(a.country.trim())) bad.push("country");
   if (isTurkey(a.country)) {
     const city = TR_GEO.find((c) => c[1] === a.city);
     if (!city && !bad.includes("city")) bad.push("city");
@@ -66,8 +72,9 @@ function AddressFields({ prefix, value, onChange, errors }: { prefix: string; va
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {f("fullName", t("checkout.fullName"), { required: true, auto: `${p} name`, span: true })}
-      {f("phone", t("checkout.phone"), { required: true, auto: "tel", type: "tel" })}
-      {f("country", t("checkout.country"), { required: true, auto: `${p} country` })}
+      {/* No country field: the store ships within Turkey only, country is always TR (emptyAddr). A visible field only let
+          browser autofill write "Türkiye" into it, which the API rejected. */}
+      {f("phone", t("checkout.phone"), { required: true, auto: "tel", type: "tel", span: true })}
       {turkey ? pick("city", t("checkout.city"), TR_CITIES, `${p} address-level1`) : f("city", t("checkout.city"), { required: true, auto: `${p} address-level1` })}
       {turkey ? pick("district", t("checkout.district"), districts, `${p} address-level2`, !districts.length) : f("district", t("checkout.district"), { auto: `${p} address-level2` })}
       {f("line1", t("checkout.line1"), { required: true, auto: `${p} address-line1`, span: true })}
@@ -131,7 +138,7 @@ export default function Checkout() {
     const e = new Set<string>();
     for (const k of addressProblems(ship)) e.add(`ship.${k}`);
     if (!same) for (const k of addressProblems(bill)) e.add(`bill.${k}`);
-    if (!/^\S+@\S+\.\S+$/.test(email)) e.add("email");
+    if (!EMAIL_RE.test(email.trim())) e.add("email");
     if (!terms) e.add("terms");
     if (turnstileEnabled() && !token) e.add("captcha");
     setErrors(e);
@@ -158,6 +165,19 @@ export default function Checkout() {
       window.location.assign(`/order/${encodeURIComponent(res.orderNumber)}?t=${encodeURIComponent(res.trackingToken)}`);
     } catch (e) {
       setSubmitting(false);
+      if (e instanceof ApiError && e.code === "validation_error") {
+        // never show the raw "Invalid request": mark the fields the API rejected
+        const wire: Record<string, keyof Address> = { name: "fullName", surname: "fullName", phone: "phone", line1: "line1", line2: "line2", city: "city", district: "district", zip: "postalCode", country: "country" };
+        const marked = new Set<string>();
+        for (const d of Array.isArray(e.details) ? (e.details as { path?: string }[]) : []) {
+          const [head, field] = (d.path ?? "").split(".");
+          if (head === "email") marked.add("email");
+          else if ((head === "shippingAddress" || head === "billingAddress") && field && wire[field]) marked.add(`${head === "shippingAddress" ? "ship" : "bill"}.${wire[field]}`);
+        }
+        if (marked.size) { setErrors(marked); setTimeout(() => document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(), 0); }
+        setError(t(marked.size ? "checkout.invalidFields" : "checkout.error"));
+        return;
+      }
       setError(e instanceof ApiError && e.status !== 500 ? e.message : t("checkout.error"));
     }
   };

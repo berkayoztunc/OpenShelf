@@ -138,10 +138,19 @@ export const HAND_DELIVERY_PROVIDER = "hand";
 export const HandDeliveryBody = z.object({ note: z.string().trim().max(300).optional(), notify: z.boolean().default(true) });
 
 // ---------- storefront ----------
+/** Browser autofill writes the country NAME ("Türkiye", "Turkey") into the country field: map it to the ISO code. */
+export function normalizeCountry(v: unknown): unknown {
+  if (typeof v !== "string") return v;
+  const t = v.trim();
+  const tr = /^(tr|türkiye|turkiye|turkey|türkei|turquie|t[üu]rkiye cumhuriyeti)$/;
+  if (tr.test(t.toLowerCase()) || tr.test(t.toLocaleLowerCase("tr-TR"))) return "TR"; // both: "TÜRKİYE" (dotted İ) and "TURKIYE"
+  return /^[a-z]{2}$/i.test(t) ? t.toUpperCase() : t;
+}
+const trimmed = (v: unknown) => (typeof v === "string" ? v.trim() : v);
 export const ShippingAddress = z.object({
-  name: z.string().min(1).max(100), surname: z.string().max(100).optional(), phone: z.string().min(5).max(30),
-  line1: z.string().min(3).max(300), line2: z.string().max(300).optional(), city: z.string().min(1).max(100),
-  district: z.string().max(100).optional(), zip: z.string().max(20).optional(), country: z.string().length(2).default("TR"),
+  name: z.preprocess(trimmed, z.string().min(1).max(100)), surname: z.preprocess(trimmed, z.string().max(100)).optional(), phone: z.preprocess(trimmed, z.string().min(5).max(30)),
+  line1: z.preprocess(trimmed, z.string().min(3).max(300)), line2: z.preprocess(trimmed, z.string().max(300)).optional(), city: z.preprocess(trimmed, z.string().min(1).max(100)),
+  district: z.preprocess(trimmed, z.string().max(100)).optional(), zip: z.preprocess(trimmed, z.string().max(20)).optional(), country: z.preprocess(normalizeCountry, z.string().length(2)).default("TR"),
   identityNumber: z.string().max(20).optional(), taxId: z.string().max(30).optional(), taxOffice: z.string().max(100).optional(),
   isCompany: z.boolean().optional(),
 });
@@ -149,19 +158,24 @@ export type ShippingAddress = z.infer<typeof ShippingAddress>;
 /** Admin correction of an order's delivery address (before it ships). Other stored fields (tax id, identity number...) are kept. */
 export const OrderAddressBody = ShippingAddress.pick({ name: true, surname: true, phone: true, line1: true, line2: true, city: true, district: true, zip: true });
 export type OrderAddressBody = z.infer<typeof OrderAddressBody>;
+/**
+ * Ad click ids and cookies come from third parties (Meta writes _fbc with the full, sometimes very long fbclid). A value that is
+ * too long or not a string is DROPPED, never rejected: attribution must not stop a customer from buying.
+ */
+const attr = (max: number) => z.unknown().transform((v) => (typeof v === "string" && v.length > 0 && v.length <= max ? v : undefined)).optional();
 export const Attribution = z.object({
-  utm_source: z.string().max(200).optional(), utm_medium: z.string().max(200).optional(), utm_campaign: z.string().max(200).optional(),
-  utm_term: z.string().max(200).optional(), utm_content: z.string().max(200).optional(),
-  fbc: z.string().max(300).optional(), fbp: z.string().max(300).optional(), fbclid: z.string().max(500).optional(),
-  gclid: z.string().max(500).optional(), gaClientId: z.string().max(100).optional(), visitorId: z.string().max(100).optional(),
+  utm_source: attr(200), utm_medium: attr(200), utm_campaign: attr(200),
+  utm_term: attr(200), utm_content: attr(200),
+  fbc: attr(1000), fbp: attr(300), fbclid: attr(1000),
+  gclid: attr(500), gaClientId: attr(100), visitorId: attr(100),
 }).partial();
 export type Attribution = z.infer<typeof Attribution>;
 export const CartItemBody = z.object({ variantId: z.string().min(1), quantity: z.number().int().min(0).max(99) });
 export const CartCouponBody = z.object({ code: z.string().max(40).nullable() });
 export const CheckoutBody = z.object({
-  cartId: z.string().min(1), email: z.string().email().max(254), shippingAddress: ShippingAddress, billingAddress: ShippingAddress.optional(),
+  cartId: z.string().min(1), email: z.preprocess((v) => (typeof v === "string" ? v.trim().toLowerCase() : v), z.string().email().max(254)), shippingAddress: ShippingAddress, billingAddress: ShippingAddress.optional(),
   consent: z.object({ analytics: z.boolean().default(false), marketing: z.boolean().default(false) }),
-  attribution: Attribution.optional(), turnstileToken: z.string().optional(), acceptedTerms: z.literal(true),
+  attribution: Attribution.optional().catch(undefined), turnstileToken: z.string().optional(), acceptedTerms: z.literal(true),
 });
 export type CheckoutBody = z.infer<typeof CheckoutBody>;
 export interface CheckoutResponse { orderNumber: string; trackingToken: string; payment: { redirectUrl?: string; htmlContent?: string } }

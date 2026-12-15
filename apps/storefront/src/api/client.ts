@@ -69,7 +69,9 @@ const addressFromWire = (a: Wire): Partial<Address> => ({
   fullName: [a.name, a.surname].filter(Boolean).join(" "), phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, district: a.district, postalCode: a.zip, country: a.country,
 });
 const addressToWire = (a: Address) => {
-  const o: Record<string, unknown> = { name: a.fullName.trim(), phone: a.phone.trim(), line1: a.line1.trim(), city: a.city.trim(), country: a.country };
+  // autofill may put "Türkiye" in the country field: the API wants the ISO code
+  const country = /^(tr|türkiye|turkiye|turkey)$/i.test(a.country.trim()) ? "TR" : a.country.trim().toUpperCase();
+  const o: Record<string, unknown> = { name: a.fullName.trim(), phone: a.phone.trim(), line1: a.line1.trim(), city: a.city.trim(), country };
   if (a.line2?.trim()) o.line2 = a.line2.trim();
   if (a.district?.trim()) o.district = a.district.trim();
   if (a.postalCode?.trim()) o.zip = a.postalCode.trim();

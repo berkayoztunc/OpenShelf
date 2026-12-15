@@ -209,7 +209,16 @@ store.post("/checkout", async (c) => {
   const db = c.get("db"); const env = c.env; const ip = c.get("ip");
   const mock = await isMockModeFresh(db); // uncached
   if (mock) await enforceRateLimit(c, "checkout-mock", 20, 600); // mock orders hold stock and write mock_messages: cap them
-  const b = await body(c, CheckoutBody);
+  let b: CheckoutBody;
+  try { b = await body(c, CheckoutBody); }
+  catch (e) {
+    // Field paths and codes only (no values: personal data). Shows in the integration log why a shopper could not check out.
+    if (e instanceof ApiError && e.code === "validation_error" && Array.isArray(e.details)) {
+      const fields = (e.details as { path: string; code: string }[]).map((d) => `${d.path || "(body)"}:${d.code}`).join(", ");
+      await logIntegrationEvent(db, "checkout", "warn", `Checkout rejected (invalid form): ${fields}`.slice(0, 500), { userAgent: (c.req.header("User-Agent") ?? "").slice(0, 200) }).catch(() => {});
+    }
+    throw e;
+  }
   // Turnstile is mandatory whenever TURNSTILE_SECRET is configured (verifyTurnstile fails closed without a token).
   if (!(await verifyTurnstile(env.TURNSTILE_SECRET, b.turnstileToken, ip))) throw new ApiError(403, "turnstile_failed", "Captcha verification failed");
   const s = await getAllSettings(db);
