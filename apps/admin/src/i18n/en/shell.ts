@@ -120,6 +120,7 @@ export const shell = {
   "search.action.newCampaign": "Create a campaign",
   "search.action.newXmlFeed": "New XML product feed (supplier XML)",
   "search.action.composeEmail": "Compose an e-mail",
+  "search.action.cleanupOrders": "Delete abandoned (cancelled) orders",
   "search.hint.move": "move",
   "search.hint.open": "open",
   "search.hint.scope": "Product name/SKU, order no., e-mail, phone, city",

@@ -120,6 +120,7 @@ export const shell = {
   "search.action.newCampaign": "Yeni kampanya oluştur",
   "search.action.newXmlFeed": "Yeni XML ürün akışı (tedarikçi XML'i)",
   "search.action.composeEmail": "E-posta yaz",
+  "search.action.cleanupOrders": "Tamamlanmamış (iptal edilen) siparişleri sil",
   "search.hint.move": "gezin",
   "search.hint.open": "aç",
   "search.hint.scope": "Ürün adı/SKU, sipariş no, e-posta, telefon, şehir",

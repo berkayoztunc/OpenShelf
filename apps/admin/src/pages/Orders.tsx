@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ClipboardList, Eye, Printer, SlidersHorizontal } from "lucide-react";
+import { ClipboardList, Eye, Printer, SlidersHorizontal, Trash2 } from "lucide-react";
 import { MAX_PRINT_IDS, openPrint } from "../lib/print";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,8 +72,10 @@ export default function Orders() {
   const picked = rows.filter((o) => sel.has(o.id));
   const shipEligible = picked.filter((o) => o.source === "website" && READY_TO_SHIP.has(o.status) && o.shipment === null);
   const invoiceEligible = picked.filter((o) => o.source === "website" && PAID_ON.has(o.status) && o.invoice === null);
+  // abandoned checkouts: cancelled website orders (the API also refuses paid / shipped / invoiced ones and asks the payment provider)
+  const deleteEligible = picked.filter((o) => o.source === "website" && o.status === "cancelled");
   const statusTargets = MANUAL_STATUSES.filter((s) => picked.some((o) => (ORDER_TRANSITIONS[o.status] ?? []).includes(s)));
-  const [bulk, setBulk] = useState<null | { kind: "status"; status: string } | { kind: "ship"; serviceId: string } | { kind: "invoice" }>(null);
+  const [bulk, setBulk] = useState<null | { kind: "status"; status: string } | { kind: "ship"; serviceId: string } | { kind: "invoice" } | { kind: "delete" }>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<BulkResult | null>(null);
   const numberOf = (id: string) => rows.find((o) => o.id === id)?.number ?? id;
@@ -82,14 +84,16 @@ export default function Orders() {
     const spec = bulk; let targets: typeof picked; let fn: (id: string) => Promise<unknown>;
     if (spec.kind === "status") { targets = picked.filter((o) => (ORDER_TRANSITIONS[o.status] ?? []).includes(spec.status as never)); fn = (id) => api.post(`/api/admin/orders/${id}/status`, { status: spec.status }); }
     else if (spec.kind === "ship") { targets = shipEligible; fn = (id) => api.post(`/api/admin/orders/${id}/shipment`, { serviceId: spec.serviceId.trim() }); }
+    else if (spec.kind === "delete") { targets = deleteEligible; fn = (id) => api.del(`/api/admin/orders/${id}`); }
     else { targets = invoiceEligible; fn = (id) => api.post(`/api/admin/orders/${id}/invoice`); }
     setProgress({ done: 0, total: targets.length });
     const res = await runBulk(targets.map((o) => o.id), fn, (e) => describeOrderError(e).message, (done, total) => setProgress({ done, total }));
     setProgress(null); setBulk(null);
     qc.invalidateQueries({ queryKey: ["orders"] }); for (const id of res.ok) qc.invalidateQueries({ queryKey: ["order", id] });
+    if (spec.kind === "delete") qc.invalidateQueries({ queryKey: ["dashboard"] });
     if (res.failed.length === 0) { toast.success(t("orders.bulk.result.ok", { n: res.ok.length })); setSel(new Set()); } else { setResult(res); }
   };
-  const bulkEligible = !bulk ? 0 : bulk.kind === "status" ? picked.filter((o) => (ORDER_TRANSITIONS[o.status] ?? []).includes(bulk.status as never)).length : bulk.kind === "ship" ? shipEligible.length : invoiceEligible.length;
+  const bulkEligible = !bulk ? 0 : bulk.kind === "status" ? picked.filter((o) => (ORDER_TRANSITIONS[o.status] ?? []).includes(bulk.status as never)).length : bulk.kind === "ship" ? shipEligible.length : bulk.kind === "delete" ? deleteEligible.length : invoiceEligible.length;
   const upd = (k: string, v: string) => setSp((p) => { const n = new URLSearchParams(p); v ? n.set(k, v) : n.delete(k); if (k !== "page") n.delete("page"); return n; }, { replace: k === "q" });
   const clear = () => { setQ(""); setSp((p) => { const n = new URLSearchParams(); const tb = p.get("tab"); if (tb) n.set("tab", tb); return n; }); };
   const procSelect = (key: string, label: string, values: readonly string[], group: string) => (
@@ -205,11 +209,17 @@ export default function Orders() {
           </select>
           <Button size="sm" variant="secondary" disabled={shipEligible.length === 0} onClick={() => setBulk({ kind: "ship", serviceId: "" })}>{t("orders.bulk.ship", { n: shipEligible.length })}</Button>
           <Button size="sm" variant="secondary" disabled={invoiceEligible.length === 0} onClick={() => setBulk({ kind: "invoice" })}>{t("orders.bulk.issueInvoice", { n: invoiceEligible.length })}</Button>
+          {deleteEligible.length > 0 && <Button size="sm" variant="danger" title={t("orders.delete.buttonTitle")} onClick={() => setBulk({ kind: "delete" })}><Trash2 size={14} />{t("orders.bulk.delete", { n: deleteEligible.length })}</Button>}
           <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>{t("common.clear")}</Button>
           <span className="basis-full text-xs text-muted">{t("orders.bulk.hint", { max: MAX_PRINT_IDS })}</span>
         </div>
       )}
       <OrderQuickView id={quick} onClose={() => setQuick(null)} />
+      <ConfirmDialog open={bulk?.kind === "delete"} loading={!!progress} danger
+        title={t("orders.bulk.delete.title")}
+        confirmLabel={progress ? t("orders.bulk.running", progress) : t("orders.bulk.delete.confirm", { n: bulkEligible })}
+        message={`${t("orders.bulk.delete.body", { n: bulkEligible })} ${bulkEligible < sel.size ? t("orders.bulk.skipped", { n: sel.size - bulkEligible }) : ""}`.trim()}
+        onConfirm={() => void execBulk()} onClose={() => !progress && setBulk(null)} />
       <ConfirmDialog open={bulk?.kind === "status" || bulk?.kind === "invoice"} loading={!!progress}
         title={bulk?.kind === "invoice" ? t("orders.bulk.invoice.title") : t("orders.bulk.status.title")}
         confirmLabel={progress ? t("orders.bulk.running", progress) : t("orders.bulk.apply", { n: bulkEligible })}

@@ -79,6 +79,19 @@ If there are no buttons on the Status card, it says "Final state."
 
 When a customer goes to payment, stock is held for the number of minutes set in **Settings → Checkout → Stock reservation (minutes)** (15 by default). If the time runs out and no payment has arrived, the system (with a check that runs every 15 minutes) sets the order to **Cancelled** on its own and releases the stock. You do not have to do anything.
 
+### Deleting abandoned orders {#tamamlanmamis-siparisleri-silme}
+
+If a customer goes to payment and does not finish, the order becomes **Cancelled** when the time runs out. These orders clutter the list and the statistics; you can delete them.
+
+1. One order: open it, press **Delete order** at the top and confirm with **Yes, delete permanently**.
+2. In bulk: on **Orders → Cancelled / refunded**, tick the ones to delete, press **Delete (n)** in the bar at the bottom and confirm.
+
+Deletable: only **cancelled website orders** with no completed payment, refund, shipment or invoice. Trendyol orders cannot be deleted.
+
+> **Important:** if a payment is pending, OpenShelf asks the payment provider (iyzico) before deleting. If money was taken the order is **not** deleted; press **Re-check payment** on the order. If the provider cannot be reached it is not deleted either, to be safe.
+
+Deleting cannot be undone. Who deleted which order number, and when, stays in the **Audit log**.
+
 ### Common mistakes {#sik-yapilan-hatalar}
 
 - **Setting "Shipped" without shipping:** The customer receives a notification with no tracking number. Create the shipment first.
@@ -102,6 +115,7 @@ Clicking an order in the list opens the detail page. The header contains the ord
 | **Create invoice from this order** | Opens a ready draft on the **Invoices** page prefilled with the order's details; you can edit the price and lines. See [Manual invoice](/help/invoices#manuel-fatura). | Writing the draft: Admin and Owner |
 | **Email customer** | Opens the compose screen with the recipient and subject filled in. See [Writing e-mail](/help/email#e-posta-yazma). | Sending: Admin and Owner |
 | **Print** | A drop-down menu: **Shipping label**, **Packing slip**, **Invoice copy**, **Order summary**. | Everyone |
+| **Delete order** | Appears only on cancelled, unpaid website orders. After a confirmation question it deletes the order permanently. See [Deleting abandoned orders](/help/orders#tamamlanmamis-siparisleri-silme). | Admin and Owner |
 
 ### Cards {#kartlar}
 

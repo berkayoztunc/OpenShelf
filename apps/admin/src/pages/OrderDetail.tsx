@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { FileText, Handshake, Mail, Package } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { FileText, Handshake, Mail, Package, Trash2 } from "lucide-react";
 import { PrintMenu } from "../components/PrintMenu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ORDER_TRANSITIONS } from "@openshelf/shared";
@@ -28,9 +28,16 @@ export default function OrderDetail() {
   const [editAddr, setEditAddr] = useState(false);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [hand, setHand] = useState<{ note: string; notify: boolean } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const navigate = useNavigate();
   const done = (msg: string) => () => { qc.invalidateQueries({ queryKey: ["order", id] }); qc.invalidateQueries({ queryKey: ["orders"] }); toast.success(msg); };
   const fail = (e: unknown) => toast.error(describeOrderError(e).message);
 
+  const remove = useMutation({
+    mutationFn: () => api.del(`/api/admin/orders/${id}`),
+    onSuccess: () => { setConfirmDelete(false); qc.invalidateQueries({ queryKey: ["orders"] }); qc.invalidateQueries({ queryKey: ["dashboard"] }); qc.removeQueries({ queryKey: ["order", id] }); toast.success(t("orders.delete.done")); navigate("/orders"); },
+    onError: (e) => { setConfirmDelete(false); fail(e); },
+  });
   const status = useMutation({ mutationFn: (s: string) => api.post(`/api/admin/orders/${id}/status`, { status: s }), onSuccess: () => { setTransition(null); done(t("orders.toast.statusUpdated"))(); }, onError: fail });
   const doRefund = useMutation({ mutationFn: () => api.post(`/api/admin/orders/${id}/refund`, { amount: toMinor(refund!.amount), reason: refund!.reason }), onSuccess: () => { setRefund(null); done(t("orders.toast.refundRequested"))(); }, onError: fail });
   const doHand = useMutation({ mutationFn: () => api.post(`/api/admin/orders/${id}/hand-delivery`, { note: hand!.note.trim() || undefined, notify: hand!.notify }), onSuccess: () => { setHand(null); done(t("orders.toast.handDelivered"))(); }, onError: fail });
@@ -91,6 +98,8 @@ export default function OrderDetail() {
   const handDone = o.shipments.some((s) => s.provider === "hand");
   const activeCarrier = o.shipments.some((s) => s.provider !== "hand" && !["cancelled", "returned"].includes(s.status));
   /** Hand delivery: website orders that are paid and not delivered, with no live carrier shipment. */
+  /** Abandoned checkout: cancelled website order with no completed payment, shipment or invoice (the API also asks the payment provider). */
+  const canDelete = !managed && o.status === "cancelled" && !o.payments.some((p) => p.status === "succeeded" || p.status === "refunded") && o.shipments.length === 0 && o.invoices.length === 0;
   const canHand = !managed && !handDone && !activeCarrier && ["paid", "fulfilling", "shipped"].includes(o.status);
   return (
     <>
@@ -102,7 +111,8 @@ export default function OrderDetail() {
           {!managed && <Button variant="secondary" title={t("orders.detail.issueInvoice.title")} loading={invoice.isPending} onClick={() => setInvoiceOpen(true)}>{t("orders.detail.issueInvoice")}</Button>}
           {!managed && <Link to={`/invoices/new?orderId=${encodeURIComponent(o.id)}`} title={t("orders.detail.invoiceFromOrder.title")}><Button variant="secondary"><FileText size={15} />{t("orders.detail.invoiceFromOrder")}</Button></Link>}
           <Link to={`/emails/compose?${new URLSearchParams({ ...(o.email ? { to: o.email } : {}), orderId: o.id, subject: t("orders.detail.emailSubject", { number: o.number }) })}`} title={t("orders.detail.emailCustomer.title")}><Button variant="secondary"><Mail size={15} />{t("orders.detail.emailCustomer")}</Button></Link>
-          <PrintMenu orderId={o.id} managed={managed} /></>} />
+          <PrintMenu orderId={o.id} managed={managed} />
+          {canDelete && <Button variant="danger" title={t("orders.delete.buttonTitle")} onClick={() => setConfirmDelete(true)}><Trash2 size={15} />{t("orders.delete.button")}</Button>}</>} />
       {managed && <div role="status" data-testid="order-managed" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3"><Badge tone="info">{enumLabel("source", o.source)}</Badge><p className="min-w-0 flex-1 text-sm text-muted">{t("orders.detail.managed", { channel: enumLabel("source", o.source) })}</p></div>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -152,6 +162,8 @@ export default function OrderDetail() {
           </Card>
         </div>
       </div>
+      <ConfirmDialog open={confirmDelete} danger loading={remove.isPending} title={t("orders.delete.title")} confirmLabel={t("orders.delete.confirm")}
+        message={t("orders.delete.message", { number: o.number })} onConfirm={() => remove.mutate()} onClose={() => !remove.isPending && setConfirmDelete(false)} />
       <ConfirmDialog open={!!transition} title={t("orders.transition.title")} confirmLabel={t("orders.transition.action")}
         message={transition ? `${t("orders.transition.confirm", { status: enumLabel("status", transition) })} ${td(`orders.transition.effect.${transition}`) === `orders.transition.effect.${transition}` ? t("orders.transition.effect.default") : td(`orders.transition.effect.${transition}`)}` : ""}
         danger={transition === "cancelled"} loading={status.isPending}

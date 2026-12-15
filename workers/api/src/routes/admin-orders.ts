@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import type { Context } from "hono";
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { addresses, auditLogs, productImages, customerConsents, customers, integrationConfigs, inventory, invoices, manualInvoices, orderItems, orders, paymentEvents, payments, productVariants, products, refunds, shipmentEvents, shipments, utmAttributions } from "@openshelf/db";
@@ -12,6 +13,7 @@ import { audit } from "../lib/audit";
 import { requireRole } from "../middleware/auth";
 import { getAdapter, getPaymentAdapter, isIntegrationEnabled, isMockModeFresh, logIntegrationEvent } from "../lib/integrations";
 import { recheckPayment } from "../lib/payments";
+import { checkOrderDeletable, deleteOrderRows, type DeleteBlock } from "../lib/orderDelete";
 import { getSettings } from "../lib/settings";
 import { INVOICING_PROVIDER_IDS, SHIPPING_PROVIDER_IDS } from "../integrations/registry";
 import { availableOf } from "../lib/catalog";
@@ -196,6 +198,49 @@ adminOrders.post("/orders/:id/status", requireRole("staff"), async (c) => {
     if (e instanceof Error && e.message === "order_not_found") throw notFound("Order");
     throw e;
   }
+});
+
+const DELETE_MESSAGES: Record<DeleteBlock, string> = {
+  not_found: "Order not found",
+  not_cancelled: "Only cancelled orders can be deleted",
+  not_website: "Marketplace orders cannot be deleted",
+  has_payment: "The order has a completed payment",
+  has_refund: "The order has a refund",
+  has_shipment: "The order has a shipment",
+  has_invoice: "The order has an invoice",
+  payment_taken: "The payment provider reports this order as paid: re-check the payment instead of deleting",
+  payment_unverified: "Could not confirm with the payment provider that this order was not paid",
+};
+const DeleteCancelledBody = z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(100).optional() });
+
+/**
+ * Delete an abandoned checkout: a website order that was cancelled without being paid, shipped or invoiced. It disappears from
+ * lists and statistics. A pending payment is asked from the provider first (a lost callback can leave a paid order cancelled).
+ */
+adminOrders.delete("/orders/:id", requireRole("admin"), async (c) => {
+  const id = c.req.param("id"); const db = c.get("db");
+  const chk = await checkOrderDeletable(c.env, db, id);
+  if (!chk.ok) {
+    if (chk.reason === "not_found") throw notFound("Order");
+    throw new ApiError(409, chk.reason!, DELETE_MESSAGES[chk.reason!], chk.detail ? { detail: chk.detail } : undefined);
+  }
+  if (!(await deleteOrderRows(db, id))) throw new ApiError(409, "not_cancelled", DELETE_MESSAGES.not_cancelled);
+  await audit(c, "order.delete", "order", id, { number: chk.number });
+  return c.json({ ok: true, id, number: chk.number });
+});
+
+/** Bulk clean-up: the given cancelled orders, or (no ids) every cancelled website order, oldest first, at most 100 per call. */
+adminOrders.post("/orders/delete-cancelled", requireRole("admin"), async (c) => {
+  const db = c.get("db"); const b = await body(c, DeleteCancelledBody);
+  const ids = b.ids ?? (await db.select({ id: orders.id }).from(orders).where(and(eq(orders.status, "cancelled"), eq(orders.source, "website"))).orderBy(asc(orders.createdAt)).limit(100)).map((r) => r.id);
+  const deleted: { id: string; number?: string }[] = []; const skipped: { id: string; number?: string; reason: DeleteBlock; detail?: string }[] = [];
+  for (const id of ids) {
+    const chk = await checkOrderDeletable(c.env, db, id);
+    if (!chk.ok) { skipped.push({ id, number: chk.number, reason: chk.reason!, ...(chk.detail ? { detail: chk.detail } : {}) }); continue; }
+    if (await deleteOrderRows(db, id)) { deleted.push({ id, number: chk.number }); await audit(c, "order.delete", "order", id, { number: chk.number, bulk: true }); }
+    else skipped.push({ id, number: chk.number, reason: "not_cancelled" });
+  }
+  return c.json({ deleted, skipped });
 });
 
 /** Ask the payment provider again whether this order was paid; completes the order when the money was taken (lost callback). */

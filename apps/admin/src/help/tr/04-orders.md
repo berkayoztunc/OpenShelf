@@ -79,6 +79,19 @@ Durum kartında düğme yoksa "Bu sipariş son durumda; artık değiştirilemez.
 
 Müşteri ödemeye geçtiğinde stok, **Mağaza ayarları → Ödeme ve sipariş → Stok rezervasyonu (dakika)** kadar ayrılır (varsayılan 15). Süre dolup ödeme gelmediyse sistem (15 dakikada bir çalışan bir kontrolle) siparişi kendiliğinden **İptal edildi** yapar, stoğu serbest bırakır. Siz bir şey yapmazsınız.
 
+### Tamamlanmamış siparişleri silme
+
+Müşteri ödemeye geçip ödemeyi tamamlamazsa sipariş süre dolunca **İptal edildi** olur. Bu siparişler listeyi ve istatistikleri kalabalıklaştırır; silebilirsiniz.
+
+1. Tek sipariş: siparişi açın, üstteki **Siparişi sil** düğmesine basın ve **Evet, kalıcı olarak sil** ile onaylayın.
+2. Toplu: **Siparişler → İptal / iade** sekmesinde silmek istediklerinizi işaretleyin, alttaki çubukta **Sil (n)** düğmesine basın ve onaylayın.
+
+Silinebilen: yalnızca **iptal edilmiş site siparişleri**; ödemesi tamamlanmamış, iadesi, kargosu ve faturası olmayanlar. Trendyol siparişleri silinemez.
+
+> **Önemli:** Bekleyen bir ödeme kaydı varsa OpenShelf silmeden önce ödeme sağlayıcısına (iyzico) sorar. Para çekilmişse sipariş **silinmez**; siparişte **Ödemeyi yeniden kontrol et**'e basın. Sağlayıcıya ulaşılamazsa da güvenlik için silinmez.
+
+Silme geri alınamaz. Kim, ne zaman, hangi sipariş numarasını sildi bilgisi **Denetim kaydı**'nda kalır.
+
 ### Sık yapılan hatalar
 
 - **Kargoya vermeden "Kargoya verildi" yapmak:** Müşteriye takip numarasız bildirim gider. Önce kargoyu oluşturun.
@@ -102,6 +115,7 @@ Listeden bir siparişe tıklayınca ayrıntı sayfası açılır. Başlıkta sip
 | **Bu siparişten fatura oluştur** | Siparişin bilgileriyle **Faturalar** sayfasında hazır bir taslak açar; fiyat ve satırları düzenleyebilirsiniz. Bkz. [Manuel fatura](/help/invoices#manuel-fatura). | Taslak yazma: yönetici ve sahip |
 | **Müşteriye e-posta gönder** | Alıcı ve konu dolu olarak e-posta yazma ekranını açar. Bkz. [E-posta yazma](/help/email#e-posta-yazma). | Gönderme: yönetici ve sahip |
 | **Yazdır** | Açılır menü: **Kargo etiketi**, **Paket fişi**, **Fatura kopyası**, **Sipariş özeti**. | Herkes |
+| **Siparişi sil** | Yalnızca iptal edilmiş, ödenmemiş site siparişlerinde görünür. Onay sorusundan sonra siparişi kalıcı olarak siler. Bkz. [Tamamlanmamış siparişleri silme](/help/orders#tamamlanmamis-siparisleri-silme). | Yönetici ve mağaza sahibi |
 
 ### Kartlar
 
