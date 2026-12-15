@@ -192,14 +192,32 @@ export function announcementActive(a: z.infer<typeof AnnouncementSettings>, now 
   return true;
 }
 
+/** Site-entry popups (Ayarlar > Giriş pop-up'ı). Today: the age-verification (+18) gate shown before the store opens. */
+export const PopupSettings = z.object({
+  /** Age gate on: every visitor must confirm their age before browsing. */
+  ageGate: z.boolean().default(false),
+  /** Minimum age the visitor confirms (shown in the default texts as "{age}+"). */
+  minAge: z.number().int().min(13).max(25).default(18),
+  /** Optional heading / body overrides; empty = the built-in text for the visitor's language. */
+  title: z.string().trim().max(80).default(""),
+  titleEn: z.string().trim().max(80).default(""),
+  message: z.string().trim().max(400).default(""),
+  messageEn: z.string().trim().max(400).default(""),
+  /** Where "I am under {age}" sends the visitor; empty = google.com. */
+  exitUrl: z.string().trim().max(300).default("")
+    .refine((v) => v === "" || /^https?:\/\/[^\s]+$/i.test(v), "Link must start with http(s)://"),
+  /** Days the answer is remembered in the browser (0 = ask again every visit/session). */
+  rememberDays: z.number().int().min(0).max(365).default(30),
+});
+
 export const SETTING_GROUPS = {
   general: GeneralSettings, branding: BrandingSettings, seo: SeoSettings,
   legal: LegalSettings, checkout: CheckoutSettings, tracking: TrackingSettings,
   system: SystemSettings, notifications: NotificationSettings, menu: MenuSettings, merchandising: MerchandisingSettings, homepage: HomepageSettings,
-  announcement: AnnouncementSettings,
+  announcement: AnnouncementSettings, popup: PopupSettings,
 } as const;
 export type SettingGroup = keyof typeof SETTING_GROUPS;
 export type SettingsOf<G extends SettingGroup> = z.infer<(typeof SETTING_GROUPS)[G]>;
 
 /** Subset safe to expose to storefront. */
-export const PUBLIC_GROUPS: SettingGroup[] = ["general", "branding", "seo", "checkout", "tracking", "menu", "merchandising", "homepage", "announcement"];
+export const PUBLIC_GROUPS: SettingGroup[] = ["general", "branding", "seo", "checkout", "tracking", "menu", "merchandising", "homepage", "announcement", "popup"];

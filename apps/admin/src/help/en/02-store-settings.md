@@ -2,7 +2,7 @@
 
 In this section you will go through the tabs of the **Settings** screen one by one: your store's name and tax details, logo and colours, how you appear in search engines, legal texts, checkout and shipping rules, advertising/analytics IDs, the notifications sent to customers, and the system switch (mock mode). For each tab you will find what the fields do, example values, and what happens if you fill them in wrongly.
 
-Click **Settings** in the left menu. The tabs sit on the left of the screen (at the top on a narrow screen): **General**, **Branding**, **SEO**, **Legal texts**, **Checkout**, **Tracking**, **Notifications**, **System**.
+Click **Settings** in the left menu. The tabs sit on the left of the screen (at the top on a narrow screen): **General**, **Branding**, **SEO**, **Legal texts**, **Checkout**, **Tracking**, **Notifications**, **Entry popup**, **System**.
 
 > [!NOTE]
 > Every tab has a sticky save bar at the bottom. When you change a field, an "Unsaved changes" warning appears in the bar; nothing takes effect until you press **Save changes**. Each tab is saved separately: if you change something on one tab and move to another without saving, that change is lost.
@@ -314,6 +314,19 @@ A slim strip shown on every page, right above the top menu. Use it to promote a 
 > If you announce a discount code, first create it on the **Coupons** page and give it the same end date as the bar. Shoppers enter it in the **Discount code** field in the cart, the cart drawer or the checkout page.
 
 Visitors who prefer reduced motion see fixed text; hovering pauses the scroll. After saving, changes can take about a minute to reach the storefront.
+
+## Entry popup {#giris-pop-upi}
+
+A window shown when a visitor enters the site. Today it is used for **age verification (18+)**: turn it on if you sell age-restricted products such as alcohol, tobacco or adult content. It lives under **Settings → Entry popup** and is off by default.
+
+- **Ask for age verification on entry:** When on, every new visitor sees an “Are you over 18?” window in front of the site. They cannot scroll or use the page until they press **Yes**; **No** sends them away from the site.
+- **Minimum age:** 18 by default. The number appears in the texts and buttons.
+- **Remember the answer for:** A visitor who confirmed is not asked again for this many days (default 30). **0** asks again every time the browser is closed.
+- **Address for “No”:** Must start with `https://`. Empty = google.com.
+- **Texts:** You can change the heading and message in Turkish and English; leave them empty to use the built-in text. `{age}` is replaced by the age limit. The page shows a live preview.
+
+> [!NOTE]
+> Age verification relies on the visitor's own statement; it does not check ID. After saving, it can take about a minute to reach the storefront.
 
 ## System {#sistem}
 

@@ -59,6 +59,8 @@ export async function publicConfig(db: Db) {
     homepage: s.homepage,
     // Only a live bar is published; the window still travels so long-open tabs can hide it at endsAt.
     announcement: announcementActive(s.announcement) ? s.announcement : null,
+    // Only an enabled gate is published (null = no entry popup).
+    popup: s.popup.ageGate ? s.popup : null,
     merchandising: { defaultSort: s.merchandising.defaultSort, pinnedCount: s.merchandising.pinned.length, trendyolLink: s.merchandising.trendyolLink },
     locales: { default: s.general.defaultLocale, available: s.general.locales },
     mockMode: s.system.mockMode === true,

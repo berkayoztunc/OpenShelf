@@ -8,6 +8,7 @@ import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { MockBanner } from "./MockBanner";
 import { AnnouncementBar } from "./AnnouncementBar";
+import { PopupController } from "./PopupController";
 
 export function usePageView() {
   const loc = useLocation();
@@ -36,6 +37,7 @@ export function Layout() {
       <Footer />
       <CartDrawer />
       <ConsentBanner />
+      <PopupController />
     </>
   );
 }

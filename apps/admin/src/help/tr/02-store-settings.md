@@ -2,7 +2,7 @@
 
 Bu bölümde **Mağaza ayarları** ekranının sekmelerini tek tek öğrenirsiniz: mağazanızın adı ve vergi bilgileri, logo ve renkler, arama motoru görünümü, yasal metinler, ödeme ve kargo kuralları, reklam/analitik kimlikleri, müşteriye giden bildirimler ve sistem anahtarı (deneme modu). Her sekmede alanların ne işe yaradığını, örnek değerlerini ve yanlış doldurulursa ne olacağını bulacaksınız.
 
-Sol menüden **Mağaza ayarları**'na tıklayın. Ekranın solunda (dar ekranda üstte) sekmeler yer alır: **Genel**, **Marka**, **SEO**, **Yasal metinler**, **Ödeme ve sipariş**, **Takip ve reklam**, **Bildirimler**, **Sistem**.
+Sol menüden **Mağaza ayarları**'na tıklayın. Ekranın solunda (dar ekranda üstte) sekmeler yer alır: **Genel**, **Marka**, **SEO**, **Yasal metinler**, **Ödeme ve sipariş**, **Takip ve reklam**, **Bildirimler**, **Giriş pop-up'ı**, **Sistem**.
 
 > [!NOTE]
 > Her sekmenin altında yapışkan bir kaydet çubuğu vardır. Bir alanı değiştirdiğinizde çubukta "Kaydedilmemiş değişiklik" uyarısı belirir; **Değişiklikleri kaydet** düğmesine basmadıkça hiçbir şey uygulanmaz. Her sekme ayrı kaydedilir: bir sekmede değişiklik yapıp kaydetmeden başka sekmeye geçerseniz o değişiklik kaybolur.
@@ -315,6 +315,19 @@ Sitenin her sayfasında, üst menünün hemen üstünde görünen ince şerittir
 > Bir indirim kodu duyuruyorsanız önce **Kuponlar** sayfasında kodu oluşturun ve geçerlilik tarihini barın bitiş tarihiyle aynı yapın. Müşteri kodu sepette, sepet çekmecesinde ya da ödeme sayfasındaki **İndirim kodu** alanına girer.
 
 Hareketi azaltma ayarı açık olan ziyaretçiler yazıyı sabit görür; fareyle üzerine gelince kayma durur. Değişiklik kaydedildikten sonra vitrine yansıması yaklaşık bir dakika sürebilir.
+
+## Giriş pop-up'ı {#giris-pop-upi}
+
+Ziyaretçi siteye girdiğinde açılan penceredir. Şu an **yaş doğrulaması (+18)** içindir: alkol, tütün ürünleri veya yetişkin içerik gibi yaş sınırlı ürünler satıyorsanız açın. **Ayarlar → Giriş pop-up'ı** sekmesinde bulunur; varsayılan olarak kapalıdır.
+
+- **Girişte yaş doğrulaması sor:** Açıkken her yeni ziyaretçi, sitenin önünde “18 yaşından büyük müsünüz?” penceresini görür. **Evet** demeden sayfayı kaydıramaz ve kullanamaz; **Hayır** derse siteden çıkarılır.
+- **Alt yaş sınırı:** Varsayılan 18. Metinlerde ve düğmelerde bu sayı görünür.
+- **Cevabı hatırlama süresi:** Onaylayan ziyaretçiye bu kadar gün tekrar sorulmaz (varsayılan 30). **0** yazarsanız tarayıcı her kapatıldığında yeniden sorulur.
+- **“Hayır” denince gidilecek adres:** `https://` ile başlamalı. Boşsa google.com açılır.
+- **Metinler:** Başlık ve açıklamayı Türkçe ve İngilizce olarak değiştirebilirsiniz; boş bırakırsanız hazır metin kullanılır. Metinde `{age}` yazdığınız yere yaş sınırı gelir. Sayfada canlı önizleme vardır.
+
+> [!NOTE]
+> Yaş doğrulaması ziyaretçinin beyanına dayanır; kimlik kontrolü yapmaz. Değişiklik kaydedildikten sonra vitrine yansıması yaklaşık bir dakika sürebilir.
 
 ## Sistem
 
