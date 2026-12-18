@@ -70,6 +70,13 @@ function safeEqual(a: string, b: string): boolean {
   return r === 0;
 }
 
+/** Trendyol sends the literal placeholder "merchantSku" (or "") when the listing has no stock code: fall back to the barcode. */
+const realSku = (v: unknown) => {
+  const s = v == null ? "" : String(v).trim();
+  return s && s.toLowerCase() !== "merchantsku" ? s : "";
+};
+const lineSku = (l: any) => realSku(l.merchantSku) || realSku(l.stockCode) || realSku(l.barcode);
+
 export function mapPackage(p: any): MarketplaceOrder {
   const addr = p.shipmentAddress ?? {};
   const minor = (n: unknown) => Math.round(Number(n ?? 0) * 100);
@@ -92,7 +99,7 @@ export function mapPackage(p: any): MarketplaceOrder {
       address: [addr.address1, addr.address2, addr.district].filter(Boolean).join(" "), city: addr.city ?? "",
     },
     lines: (p.lines ?? []).map((l: any) => ({
-      sku: String(l.merchantSku ?? l.stockCode ?? l.barcode ?? ""), name: l.productName ? String(l.productName) : undefined, barcode: l.barcode ? String(l.barcode) : undefined,
+      sku: lineSku(l), name: l.productName ? String(l.productName) : undefined, barcode: l.barcode ? String(l.barcode) : undefined,
       quantity: Number(l.quantity ?? 1), unitPrice: minor(l.lineUnitPrice ?? l.price ?? l.amount),
     })),
   };

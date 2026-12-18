@@ -15,12 +15,13 @@ describe("sidebar structure", () => {
   it("groups are in the intended order with the intended pages", () => {
     expect(NAV_GROUPS.map((g) => [g.id, g.items.map((i) => i.to)])).toEqual([
       ["home", ["/"]],
-      ["sales", ["/orders", "/order-board", "/customers", "/invoices", "/shipments", "/coupons", "/promotions", "/profit"]],
-      ["catalog", ["/products", "/categories", "/stock-movements", "/xml-feeds", "/media", "/storefront"]],
-      ["communication", ["/campaigns", "/emails", "/sms"]],
-      ["channels", ["/trendyol", "/geliver", "/efaturam"]],
-      ["integrations", ["/integrations", "/integration-events", "/mock-inbox"]],
-      ["administration", ["/settings", "/security", "/data", "/audit", "/help"]],
+      ["sales", ["/orders", "/order-board", "/customers", "/shipments", "/invoices"]],
+      ["catalog", ["/products", "/categories", "/stock-movements", "/media"]],
+      ["marketing", ["/coupons", "/promotions", "/campaigns", "/emails", "/sms"]],
+      ["store", ["/storefront", "/xml-feeds"]],
+      ["channels", ["/trendyol", "/geliver", "/efaturam", "/integrations", "/integration-events", "/mock-inbox"]],
+      ["reports", ["/profit", "/audit"]],
+      ["administration", ["/settings", "/security", "/data", "/help"]],
     ]);
   });
   it("every page appears once, every nav target has a route, every top-level route is reachable from the menu", () => {
@@ -38,21 +39,22 @@ describe("sidebar structure", () => {
 });
 
 describe("sidebar rendering", () => {
-  const render = (mock: boolean) => {
+  const render = (mock: boolean, path = "/") => {
+    try { localStorage.clear(); } catch { /* */ }
     asRole("owner"); withSettings(mock);
     vi.spyOn(integrationsLib, "useIntegrations").mockReturnValue({ data: [] } as never);
     mockApi({});
-    return renderRoutes({ "/": <Layout /> }, "/");
+    return renderRoutes({ [path]: <Layout /> }, path);
   };
   it("shows the dashboard without a heading, then the titled groups; the mock inbox only in mock mode", () => {
     render(false);
     const nav = screen.getAllByRole("navigation").find((n) => n.querySelector("[data-nav-group]"))!;
     const groups = [...nav.querySelectorAll("[data-nav-group]")].map((g) => g.getAttribute("data-nav-group"));
-    expect(groups).toEqual(["home", "sales", "catalog", "communication", "channels", "integrations", "administration"]);
+    expect(groups).toEqual(["home", "sales", "catalog", "marketing", "store", "channels", "reports", "administration"]);
     const home = nav.querySelector('[data-nav-group="home"]')!;
     expect(home.querySelector("p")).toBeNull(); // no heading for the dashboard
     expect(within(home as HTMLElement).getByRole("link")).toHaveAttribute("href", "/");
-    expect(nav.querySelector('[data-nav-group="sales"] p')!.textContent).toMatch(/Sales|Satış/);
+    expect(nav.querySelector('[data-nav-group="sales"] button')!.textContent).toMatch(/Sales|Satış/);
     expect(within(nav as HTMLElement).queryByRole("link", { name: /Mock inbox|Mock gelen/i })).toBeNull();
   });
   it("desktop side menu can be hidden for full width and is remembered", async () => {
@@ -67,9 +69,25 @@ describe("sidebar rendering", () => {
     expect(shell().getAttribute("data-sidebar")).toBe("expanded");
     expect(localStorage.getItem("os_admin_sidebar_collapsed")).toBe("0");
   });
-  it("mock mode adds the mock inbox under integrations", () => {
+  it("mock mode adds the mock inbox under channels", async () => {
     render(true);
-    const g = document.querySelector('[data-nav-group="integrations"]') as HTMLElement;
-    expect(within(g).getAllByRole("link")).toHaveLength(3);
+    const g = document.querySelector('[data-nav-group="channels"]') as HTMLElement;
+    await userEvent.click(within(g).getByRole("button"));
+    expect(within(g).getAllByRole("link")).toHaveLength(6);
+  });
+  it("titled groups start folded, unfold on click (remembered), and the current page's group is unfolded", async () => {
+    render(false, "/orders");
+    const group = (id: string) => document.querySelector(`[data-nav-group="${id}"]`) as HTMLElement;
+    expect(group("sales").getAttribute("data-open")).toBe("true");
+    expect(group("catalog").getAttribute("data-open")).toBe("false");
+    expect(within(group("catalog")).queryByRole("link")).toBeNull();
+    const btn = within(group("catalog")).getByRole("button");
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(btn);
+    expect(group("catalog").getAttribute("data-open")).toBe("true");
+    expect(within(group("catalog")).getAllByRole("link")).toHaveLength(4);
+    expect(JSON.parse(localStorage.getItem("os_admin_nav_open")!)).toEqual(expect.arrayContaining(["sales", "catalog"]));
+    await userEvent.click(btn);
+    expect(group("catalog").getAttribute("data-open")).toBe("false");
   });
 });

@@ -1,9 +1,10 @@
 export const nav = {
   "nav.group.sales": "Satış",
   "nav.group.catalog": "Katalog",
-  "nav.group.communication": "Pazarlama ve mesajlar",
-  "nav.group.channels": "Kanallar ve kargo",
-  "nav.group.integrations": "Entegrasyonlar ve loglar",
+  "nav.group.marketing": "Pazarlama",
+  "nav.group.store": "Mağaza vitrini",
+  "nav.group.channels": "Kanallar ve entegrasyonlar",
+  "nav.group.reports": "Raporlar",
   "nav.group.administration": "Yönetim",
   "nav.dashboard": "Genel bakış",
   "nav.orders": "Siparişler",

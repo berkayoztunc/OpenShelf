@@ -29,40 +29,42 @@ export const NAV_GROUPS: { id: string; titleKey?: MessageKey; items: NavItem[] }
     { to: "/orders", labelKey: "nav.orders", icon: ClipboardList },
     { to: "/order-board", labelKey: "nav.orderBoard", icon: SquareKanban },
     { to: "/customers", labelKey: "nav.customers", icon: Users },
-    { to: "/invoices", labelKey: "nav.invoices", icon: FileText },
     { to: "/shipments", labelKey: "nav.shipments", icon: Send },
-    { to: "/coupons", labelKey: "nav.coupons", icon: Ticket },
-    { to: "/promotions", labelKey: "nav.promotions", icon: BadgePercent },
-    { to: "/profit", labelKey: "nav.profit", icon: Calculator },
+    { to: "/invoices", labelKey: "nav.invoices", icon: FileText },
   ] },
   { id: "catalog", titleKey: "nav.group.catalog", items: [
     { to: "/products", labelKey: "nav.products", icon: Package },
     { to: "/categories", labelKey: "nav.categories", icon: Tags },
     { to: "/stock-movements", labelKey: "nav.stockMovements", icon: History },
-    { to: "/xml-feeds", labelKey: "nav.xmlFeeds", icon: FileCode2 },
     { to: "/media", labelKey: "nav.media", icon: Images },
-    { to: "/storefront", labelKey: "nav.storefront", icon: LayoutTemplate },
   ] },
-  { id: "communication", titleKey: "nav.group.communication", items: [
+  { id: "marketing", titleKey: "nav.group.marketing", items: [
+    { to: "/coupons", labelKey: "nav.coupons", icon: Ticket },
+    { to: "/promotions", labelKey: "nav.promotions", icon: BadgePercent },
     { to: "/campaigns", labelKey: "nav.campaigns", icon: Megaphone },
     { to: "/emails", labelKey: "nav.emails", icon: Mail },
     { to: "/sms", labelKey: "nav.sms", icon: MessageSquare },
+  ] },
+  { id: "store", titleKey: "nav.group.store", items: [
+    { to: "/storefront", labelKey: "nav.storefront", icon: LayoutTemplate },
+    { to: "/xml-feeds", labelKey: "nav.xmlFeeds", icon: FileCode2 },
   ] },
   { id: "channels", titleKey: "nav.group.channels", items: [
     { to: "/trendyol", labelKey: "nav.trendyol", icon: ShoppingBag },
     { to: "/geliver", labelKey: "nav.geliver", icon: Truck },
     { to: "/efaturam", labelKey: "nav.efaturam", icon: Receipt },
-  ] },
-  { id: "integrations", titleKey: "nav.group.integrations", items: [
     { to: "/integrations", labelKey: "nav.integrations", icon: Plug, badge: "integrations" },
     { to: "/integration-events", labelKey: "nav.integrationEvents", icon: Zap },
     { to: "/mock-inbox", labelKey: "nav.mockInbox", icon: Inbox, mockOnly: true },
+  ] },
+  { id: "reports", titleKey: "nav.group.reports", items: [
+    { to: "/profit", labelKey: "nav.profit", icon: Calculator },
+    { to: "/audit", labelKey: "nav.audit", icon: BarChart3 },
   ] },
   { id: "administration", titleKey: "nav.group.administration", items: [
     { to: "/settings", labelKey: "nav.settings", icon: Settings },
     { to: "/security", labelKey: "nav.security", icon: ShieldCheck },
     { to: "/data", labelKey: "nav.data", icon: Database },
-    { to: "/audit", labelKey: "nav.audit", icon: BarChart3 },
     { to: "/help", labelKey: "nav.help", icon: BookOpen },
   ] },
 ];
@@ -138,6 +140,12 @@ function UserMenu({ onLogout }: { onLogout: () => void }) {
 
 const COLLAPSE_KEY = "os_admin_sidebar_collapsed";
 const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; } };
+/** Which titled sidebar groups are unfolded. Remembered per browser; the current page's group is unfolded on navigation. */
+const OPEN_GROUPS_KEY = "os_admin_nav_open";
+const readOpenGroups = (): string[] => { try { const v = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
+const saveOpenGroups = (ids: string[]) => { try { localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(ids)); } catch { /* private mode */ } };
+/** Group id of the page at `pathname` (deep pages such as /orders/123 belong to /orders). */
+export const groupOf = (pathname: string) => NAV_GROUPS.find((g) => g.items.some((i) => i.to === "/" ? pathname === "/" : pathname === i.to || pathname.startsWith(i.to + "/")))?.id;
 
 export function Layout() {
   const { t } = useT();
@@ -153,7 +161,13 @@ export function Layout() {
   const integrations = useIntegrations(admin?.role !== "staff");
   const badges = { integrations: unhealthyCount(integrations.data ?? [], !!settings.data?.system?.mockMode) };
 
+  const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
+  const toggleGroup = (id: string) => setOpenGroups((cur) => { const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]; saveOpenGroups(next); return next; });
   useEffect(() => setOpen(false), [loc.pathname]);
+  useEffect(() => {
+    const g = groupOf(loc.pathname);
+    if (g) setOpenGroups((cur) => { if (cur.includes(g)) return cur; const next = [...cur, g]; saveOpenGroups(next); return next; });
+  }, [loc.pathname]);
   useEffect(() => { if (settings.data?.branding) applyBrandTheme(settings.data.branding); }, [settings.data?.branding]);
 
   const logout = useMutation({
@@ -176,14 +190,24 @@ export function Layout() {
           <button className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover lg:hidden" aria-label={t("shell.nav.close")} onClick={() => setOpen(false)}><X size={18} /></button>
           <button className="hidden size-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-ink lg:grid" aria-label={t("shell.nav.collapse")} title={t("shell.nav.collapse")} onClick={toggleCollapsed}><PanelLeftClose size={18} /></button>
         </div>
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {NAV_GROUPS.map((g) => {
             const items = g.items.filter((n) => !n.mockOnly || settings.data?.system?.mockMode);
             if (items.length === 0) return null;
+            const unfolded = !g.titleKey || openGroups.includes(g.id);
+            const alert = !unfolded && items.some((n) => n.badge === "integrations" && badges.integrations > 0);
+            const listId = `nav-group-${g.id}`;
             return (
-              <div key={g.id} data-nav-group={g.id}>
-                {g.titleKey && <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{t(g.titleKey)}</p>}
-                <div className="space-y-0.5">
+              <div key={g.id} data-nav-group={g.id} data-open={unfolded ? "true" : "false"} className={g.titleKey ? "" : "pb-2"}>
+                {g.titleKey && (
+                  <button type="button" onClick={() => toggleGroup(g.id)} aria-expanded={unfolded} aria-controls={listId}
+                    className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted transition hover:bg-hover hover:text-ink">
+                    <ChevronRight size={14} aria-hidden className={cx("shrink-0 transition-transform", unfolded && "rotate-90")} />
+                    <span className="min-w-0 flex-1 truncate">{t(g.titleKey)}</span>
+                    {alert && <span aria-hidden className="size-1.5 rounded-full bg-data-bad" />}
+                  </button>
+                )}
+                {unfolded && <div id={listId} className={cx("space-y-0.5", g.titleKey && "pb-2")}>
                   {items.map((n) => (
                     <NavLink key={n.to} to={n.to} end={n.to === "/"}
                       className={({ isActive }) => cx("group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
@@ -195,7 +219,7 @@ export function Layout() {
                       </>)}
                     </NavLink>
                   ))}
-                </div>
+                </div>}
               </div>
             );
           })}

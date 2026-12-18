@@ -148,6 +148,13 @@ describe("trendyol.reconcile_orders", () => {
     expect(o.cargo).toEqual({ provider: "Trendyol Express", trackingNumber: "7270001", trackingLink: "https://t.example/7270001", packageId: "9", orderNumber: "ORD9" });
     expect(mapPackage({ ...pkg(9), cargoTrackingLink: "javascript:alert(1)" }).cargo?.trackingLink).toBeUndefined();
   });
+  it("mapPackage ignores Trendyol's literal \"merchantSku\" placeholder and falls back to the barcode", () => {
+    const sku = (l: any) => mapPackage(pkg(9, "Created", [{ quantity: 1, price: 10, ...l }])).lines[0].sku;
+    expect(sku({ merchantSku: "merchantSku", barcode: "BC1" })).toBe("BC1");
+    expect(sku({ merchantSku: "", stockCode: "", barcode: "BC2" })).toBe("BC2");
+    expect(sku({ merchantSku: "merchantSku", stockCode: "ST1", barcode: "BC3" })).toBe("ST1");
+    expect(sku({ merchantSku: "SKU1", barcode: "BC1" })).toBe("SKU1");
+  });
   it("mirrors cargo as a trendyol shipment, and fills it in when Trendyol assigns it later (no double decrement)", async () => {
     const { db, raw } = makeDb(); seedVariants(raw);
     expect(await importTrendyolOrder(db, mapPackage(pkg(21)))).toBe("imported");
