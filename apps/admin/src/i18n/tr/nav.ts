@@ -17,6 +17,7 @@ export const nav = {
   "nav.media": "Medya",
   "nav.categories": "Kategoriler",
   "nav.customers": "Müşteriler",
+  "nav.promotions": "Kasa önü fırsatları",
   "nav.coupons": "Kuponlar",
   "nav.integrations": "Entegrasyonlar",
   "nav.settings": "Mağaza ayarları",

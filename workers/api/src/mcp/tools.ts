@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  BrandingSettings, CategoryInput, CheckoutSettings, ComposeEmailBody, GeneralSettings, HandDeliveryBody, LegalSettings, HomepageSettings, AnnouncementSettings, PopupSettings, MenuSettings, MerchandisingSettings, NotificationSettings, SeoSettings, TrackingSettings, CouponInput, EfaturamCallBody, GeliverCallBody, InventoryAdjustBody, ManualInvoiceBody, OrderAddressBody, OrderStatusBody, ProductBulkBody, ProductInput, RefundBody, SETTING_GROUPS, VariantPriceBody,
+  BrandingSettings, CategoryInput, CheckoutSettings, ComposeEmailBody, GeneralSettings, HandDeliveryBody, LegalSettings, HomepageSettings, AnnouncementSettings, PopupSettings, MenuSettings, MerchandisingSettings, NotificationSettings, SeoSettings, TrackingSettings, CouponInput, PromotionInput, EfaturamCallBody, GeliverCallBody, InventoryAdjustBody, ManualInvoiceBody, OrderAddressBody, OrderStatusBody, ProductBulkBody, ProductInput, RefundBody, SETTING_GROUPS, VariantPriceBody,
   XmlFeedInput, ShipmentBody, ManualShipmentBody, ManualShipmentQuoteBody, TrendyolCallBody, TrendyolDraftOverrides, IntegrationConfigPatch,
 } from "@openshelf/shared";
 import { CampaignBody } from "../lib/campaigns";
@@ -71,6 +71,8 @@ export const TOOLS: ToolDef[] = [
   t({ name: "get_product", title: "Get product", level: "read", method: "GET", path: "/products/:id", shape: { id: id("product") }, description: "Full product: variants (sku, barcode, prices per channel in minor units, stock), images (each with url; Trendyol-hosted photos also have proxyUrl: a public link on the store's own domain that AI sandboxes can reach; or call view_image to see one), SEO." }),
   t({ name: "list_categories", title: "List categories", level: "read", method: "GET", path: "/categories", shape: {}, description: "All categories (tree via parentId)." }),
   t({ name: "list_coupons", title: "List coupons", level: "read", method: "GET", path: "/coupons", shape: {}, description: "All coupons with usage." }),
+  t({ name: "list_promotions", title: "List cart promotions", level: "read", method: "GET", path: "/promotions", shape: {}, description: "Cart promotions (\"kasa önü fırsatı\"): buying a trigger product makes target products cheaper in the same cart, automatically (no code). Never combined with a coupon." }),
+  t({ name: "get_promotion", title: "Get cart promotion", level: "read", method: "GET", path: "/promotions/:id", shape: { id: id("promotion") }, description: "One cart promotion with its trigger and target product ids." }),
   t({ name: "get_settings", title: "Get all settings", level: "read", method: "GET", path: "/settings", shape: {}, description: "All setting groups: general, branding, seo, legal, checkout, tracking, notifications, menu (storefront top menu), merchandising (product order on the storefront), homepage (products on the home page), system. Read before update_settings (updates replace a whole group)." }),
   t({ name: "get_settings_group", title: "Get one settings group", level: "read", method: "GET", path: "/settings/:group",
     shape: { group: z.enum(SETTING_KEYS).describe("general (store name, contact, currency, tax) | branding | seo | legal | checkout | tracking | notifications | menu (storefront top menu) | merchandising (product order, pinned products) | homepage (products shown on the home page) | announcement (bar above the storefront header) | popup (entry age gate +18)") },
@@ -140,6 +142,8 @@ export const TOOLS: ToolDef[] = [
   t({ name: "update_category", title: "Update category", level: "write", method: "PUT", path: "/categories/:id", shape: { id: id("category"), body: CategoryInput }, description: "Replace a category. Optional card photo: imageMediaId = id of media uploaded with kind=category (4:3, see get_image_specs); omit to keep it, null to remove. Photos only show on category cards when homepage.categoryCards is 'image' (update_homepage). descriptionTr/descriptionEn are shown on the category page." }),
   t({ name: "create_coupon", title: "Create coupon", level: "write", method: "POST", path: "/coupons", shape: { body: CouponInput }, description: "Create a coupon: type percent (value 1-100), fixed (minor units) or free_shipping (value 0; waives only the shipping fee)." }),
   t({ name: "update_coupon", title: "Update coupon", level: "write", method: "PUT", path: "/coupons/:code", shape: { code: z.string().min(1).describe("coupon code"), body: CouponInput }, description: "Replace a coupon." }),
+  t({ name: "create_promotion", title: "Create cart promotion", level: "write", method: "POST", path: "/promotions", shape: { body: PromotionInput }, description: "Create a cart promotion (\"X alana Y indirimli\"): triggerProductIds (product ids, e.g. bags) unlock a discount on targetProductIds (e.g. macramé straps) in the same cart. discountType percent (discountValue 1-100), fixed (minor units off each unit) or fixed_price (unit price becomes discountValue minor units). perTrigger = discounted target units per trigger unit (default 1); the cheapest eligible target units get the discount. labelTr/labelEn are shown to shoppers in the cart. Optional startsAt/endsAt ISO window. A product cannot be both trigger and target. Applies to website orders only; never stacks with a coupon (a valid coupon switches promotions off). Find product ids with list_products / catalog_lookup." }),
+  t({ name: "update_promotion", title: "Update cart promotion", level: "write", method: "PUT", path: "/promotions/:id", shape: { id: id("promotion"), body: PromotionInput }, description: "Replace a cart promotion (send every field). Set active=false to pause it." }),
   t({ name: "list_stock_movements", title: "Stock history", level: "read", method: "GET", path: "/stock-movements", query: ["productId", "variantId", "reason", "direction", "from", "to", "page", "pageSize"],
     shape: {
       productId: q("only this product (all its variants)"), variantId: q("only this variant"),
@@ -272,6 +276,7 @@ export const TOOLS: ToolDef[] = [
   t({ name: "delete_product", title: "Delete product", level: "full", method: "DELETE", path: "/products/:id", shape: { id: id("product") }, description: "Delete a product (fails if it has orders; archive instead)." }),
   t({ name: "delete_category", title: "Delete category", level: "full", method: "DELETE", path: "/categories/:id", shape: { id: id("category") }, description: "Delete a category." }),
   t({ name: "delete_coupon", title: "Delete coupon", level: "full", method: "DELETE", path: "/coupons/:code", shape: { code: z.string().min(1).describe("coupon code") }, description: "Delete a coupon." }),
+  t({ name: "delete_promotion", title: "Delete cart promotion", level: "full", method: "DELETE", path: "/promotions/:id", shape: { id: id("promotion") }, description: "Delete a cart promotion. Past orders keep their promotion snapshot." }),
   t({ name: "delete_media", title: "Delete media", level: "full", method: "DELETE", path: "/media/:id", shape: { id: id("media") }, description: "Delete an uploaded file." }),
   t({ name: "delete_campaign", title: "Delete campaign", level: "full", method: "DELETE", path: "/campaigns/:id", shape: { id: id("campaign") }, description: "Delete a campaign and its delivery list (not while sending)." }),
   t({ name: "delete_manual_invoice", title: "Delete manual invoice", level: "full", method: "DELETE", path: "/manual-invoices/:id", shape: { id: id("manual invoice") }, description: "Delete a DRAFT manual invoice." }),
@@ -337,7 +342,7 @@ export const TOOL_GROUPS = ["overview", "orders", "customers", "catalog", "seo",
 export type ToolGroup = (typeof TOOL_GROUPS)[number];
 const GROUP_BY_SEGMENT: Record<string, ToolGroup> = {
   dashboard: "overview", help: "overview", variants: "catalog", orders: "orders", customers: "customers", "customer-lookup": "customers",
-  products: "catalog", categories: "catalog", coupons: "catalog", inventory: "catalog", "catalog-lookup": "catalog", media: "catalog", export: "catalog", import: "catalog", seo: "catalog",
+  products: "catalog", categories: "catalog", coupons: "catalog", promotions: "catalog", inventory: "catalog", "catalog-lookup": "catalog", media: "catalog", export: "catalog", import: "catalog", seo: "catalog",
   emails: "messaging", sms: "messaging", campaigns: "messaging", notifications: "messaging",
   "manual-invoices": "invoices", "manual-shipments": "geliver", efaturam: "invoices", trendyol: "trendyol", geliver: "geliver",
 };

@@ -120,6 +120,8 @@ export const orders = {
   "orders.detail.col.total": "Toplam",
   "orders.detail.itemsCaption": "Sipariş ürünleri",
   "orders.detail.totalLine": "Toplam: {total}",
+  "orders.detail.promoLine": "Kasa önü fırsatı · {label}: −{amount}",
+  "orders.detail.couponLine": "İndirim kodu {code}: −{amount}",
   "orders.detail.payments": "Ödemeler",
   "orders.detail.payments.empty": "Ödeme yok",
   "orders.detail.payments.emptyBody": "Müşteri ödemeyi tamamladığında ödeme kaydı burada görünür.",

@@ -10,7 +10,7 @@ const DDL = `
 CREATE TABLE orders (id TEXT PRIMARY KEY, number TEXT NOT NULL UNIQUE, source TEXT NOT NULL DEFAULT 'website', external_order_id TEXT,
  status TEXT NOT NULL DEFAULT 'pending', customer_id TEXT, email TEXT NOT NULL, shipping_address TEXT NOT NULL, billing_address TEXT,
  currency TEXT NOT NULL DEFAULT 'TRY', subtotal INTEGER NOT NULL, discount_total INTEGER NOT NULL DEFAULT 0, shipping_total INTEGER NOT NULL DEFAULT 0,
- tax_total INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL, coupon_code TEXT, tracking_token TEXT NOT NULL, consent TEXT, attribution TEXT,
+ tax_total INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL, coupon_code TEXT, promotions TEXT, tracking_token TEXT NOT NULL, consent TEXT, attribution TEXT,
  client_ip TEXT, user_agent TEXT, notes TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch()), updated_at INTEGER NOT NULL DEFAULT (unixepoch()));
 CREATE UNIQUE INDEX orders_source_ext_u ON orders (source, external_order_id);
 CREATE TABLE order_items (id TEXT PRIMARY KEY, order_id TEXT NOT NULL, variant_id TEXT, sku TEXT NOT NULL, name TEXT NOT NULL,

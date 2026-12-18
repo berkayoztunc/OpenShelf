@@ -2,9 +2,9 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { and, asc, desc, eq, inArray, like, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { categories, channelPrices, media, slugRedirects, coupons, inventory, orderItems, productImages, productMappings, productVariants, products } from "@openshelf/db";
+import { categories, channelPrices, media, slugRedirects, coupons, promotions, inventory, orderItems, productImages, productMappings, productVariants, products } from "@openshelf/db";
 import { adjustInventory, enqueueJob, InsufficientStockError } from "@openshelf/core";
-import { CategoryInput, CouponInput, InventoryAdjustBody, ProductBulkBody, ProductInput, VariantPriceBody } from "@openshelf/shared";
+import { CategoryInput, CouponInput, PromotionInput, InventoryAdjustBody, ProductBulkBody, ProductInput, VariantPriceBody } from "@openshelf/shared";
 import type { AppEnv, Db } from "../env";
 import { ApiError, body, likeEscape, notFound, paged, paging } from "../lib/http";
 import { audit } from "../lib/audit";
@@ -381,5 +381,48 @@ adminCatalog.delete("/coupons/:code", requireRole("admin"), async (c) => {
   const r = await c.get("db").delete(coupons).where(eq(coupons.code, code)).returning({ code: coupons.code });
   if (!r.length) throw notFound("Coupon");
   await audit(c, "coupon.delete", "coupon", code);
+  return c.body(null, 204);
+});
+
+// ---------- promotions (kasa önü fırsatı) ----------
+const promoValues = (b: PromotionInput) => ({
+  name: b.name, labelTr: b.labelTr, labelEn: b.labelEn || null, triggerProductIds: b.triggerProductIds, targetProductIds: b.targetProductIds,
+  discountType: b.discountType, discountValue: b.discountValue, perTrigger: b.perTrigger,
+  startsAt: b.startsAt ? new Date(b.startsAt) : null, endsAt: b.endsAt ? new Date(b.endsAt) : null, active: b.active, position: b.position,
+});
+/** Every picked product must exist: a typo'd id would make the promotion silently never apply. */
+async function assertProductsExist(db: Db, b: PromotionInput) {
+  const ids = [...new Set([...b.triggerProductIds, ...b.targetProductIds])];
+  const found = new Set((await db.select({ id: products.id }).from(products).where(inArray(products.id, ids))).map((r) => r.id));
+  const missing = ids.filter((id) => !found.has(id));
+  if (missing.length) throw new ApiError(400, "unknown_products", "Some products do not exist", { productIds: missing });
+}
+adminCatalog.get("/promotions", requireRole("staff"), async (c) => c.json({ items: await c.get("db").select().from(promotions).orderBy(promotions.position, desc(promotions.createdAt)) }));
+adminCatalog.get("/promotions/:id", requireRole("staff"), async (c) => {
+  const [r] = await c.get("db").select().from(promotions).where(eq(promotions.id, c.req.param("id"))).limit(1);
+  if (!r) throw notFound("Promotion");
+  return c.json(r);
+});
+adminCatalog.post("/promotions", requireRole("admin"), async (c) => {
+  const b = await body(c, PromotionInput); const db = c.get("db");
+  await assertProductsExist(db, b);
+  const id = crypto.randomUUID();
+  const [r] = await db.insert(promotions).values({ id, ...promoValues(b) }).returning();
+  await audit(c, "promotion.create", "promotion", id);
+  return c.json(r, 201);
+});
+adminCatalog.put("/promotions/:id", requireRole("admin"), async (c) => {
+  const id = c.req.param("id"); const b = await body(c, PromotionInput); const db = c.get("db");
+  await assertProductsExist(db, b);
+  const r = await db.update(promotions).set({ ...promoValues(b), updatedAt: new Date() }).where(eq(promotions.id, id)).returning();
+  if (!r.length) throw notFound("Promotion");
+  await audit(c, "promotion.update", "promotion", id);
+  return c.json(r[0]);
+});
+adminCatalog.delete("/promotions/:id", requireRole("admin"), async (c) => {
+  const id = c.req.param("id");
+  const r = await c.get("db").delete(promotions).where(eq(promotions.id, id)).returning({ id: promotions.id });
+  if (!r.length) throw notFound("Promotion");
+  await audit(c, "promotion.delete", "promotion", id);
   return c.body(null, 204);
 });

@@ -1,5 +1,5 @@
 import type {
-  Address, Cart, Category, ProductImage, Variant, CheckoutRequest, CheckoutResponse, LegalPage, OrderView, Paged, ProductDetail, ProductSummary, StoreConfig, Locale,
+  Address, Cart, CartOffer, Category, ProductImage, Variant, CheckoutRequest, CheckoutResponse, LegalPage, OrderView, Paged, ProductDetail, ProductSummary, StoreConfig, Locale,
 } from "./types";
 
 export class ApiError extends Error {
@@ -50,14 +50,15 @@ const productOf = (p: Wire): ProductSummary & { description?: string } => {
 };
 const cartOf = (c: Wire): Cart => ({
   id: c.id, currency: c.currency, subtotal: c.subtotal, discount: c.discount, shipping: c.shipping, total: c.total, couponCode: c.couponCode ?? null,
+  promotions: c.promotions ?? [], promotionDiscount: c.promotionDiscount ?? 0, promotionsSkipped: c.promotionsSkipped ?? 0,
   items: (c.lines ?? []).map((l: Wire) => ({
     variantId: l.variantId, quantity: l.quantity, title: l.name, variantTitle: l.variantTitle ?? undefined, unitPrice: l.unitPrice,
-    imageUrl: l.imageUrl ?? null, productSlug: l.slug, available: l.available,
+    imageUrl: l.imageUrl ?? null, productSlug: l.slug, available: l.available, promoDiscount: l.promoDiscount ?? 0,
   })),
 });
 const orderOf = (o: Wire): OrderView => ({
   orderNumber: o.number, status: o.status, currency: o.currency, subtotal: o.subtotal, shipping: o.shippingTotal, discount: o.discountTotal, tax: o.taxTotal, total: o.total,
-  createdAt: o.createdAt, purchaseEventId: o.purchaseEventId ?? null, email: o.email ?? undefined, couponCode: o.couponCode ?? null,
+  createdAt: o.createdAt, purchaseEventId: o.purchaseEventId ?? null, email: o.email ?? undefined, couponCode: o.couponCode ?? null, promotions: o.promotions ?? [],
   items: (o.items ?? []).map((i: Wire, n: number) => ({
     variantId: i.variantId ?? `line-${n}`, title: i.productName ?? i.name, variantTitle: i.variantTitle ?? undefined, quantity: i.quantity, unitPrice: i.unitPrice,
     imageUrl: i.imageUrl ?? null, productSlug: i.slug ?? null, sku: i.sku ?? undefined,
@@ -89,6 +90,7 @@ export const api = {
   getCart: (id: string) => request<Wire>(`/api/store/cart/${id}`, { cartId: id }).then(cartOf),
   setItem: (id: string, variantId: string, quantity: number) =>
     request<Wire>(`/api/store/cart/${id}/items`, { method: "PUT", json: { variantId, quantity }, cartId: id }).then(cartOf),
+  cartOffers: (id: string) => request<{ items: CartOffer[] }>(`/api/store/cart/${id}/offers`, { cartId: id }).then((r) => r.items),
   applyCoupon: (id: string, code: string | null) =>
     request<Wire>(`/api/store/cart/${id}/coupon`, { method: "POST", json: { code }, cartId: id }).then(cartOf),
   checkout: (body: CheckoutRequest) => request<CheckoutResponse>("/api/store/checkout", {

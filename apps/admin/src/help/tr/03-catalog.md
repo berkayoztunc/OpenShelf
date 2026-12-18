@@ -273,3 +273,38 @@ Kuponlar, müşterinin sepette girdiği indirim kodlarıdır. Müşteri kodu ü�
 - **Sabit tutar ile yüzdeyi karıştırmak:** `50` yazıp türü **Yüzde** bırakırsanız %50 indirim verirsiniz.
 - **Süresi dolmuş kuponu etkin sanmak:** Tarihi geçen kupon çalışmaz, listede **Aktif** görünse bile.
 - **Kuponu silmek:** Geçmiş siparişler korunur; ancak kod artık kullanılamaz. Geçici durdurmak için **Aktif**'i kapatın.
+
+## Kasa önü fırsatları
+
+Kasa önü fırsatı, bir ürünü alan müşteriye başka ürünleri **aynı sepette indirimli** sunar. Örnek: çanta alan müşteri makrome askıyı %20 indirimli alır. Müşterinin kod girmesi gerekmez. Sepette tetikleyici ürün varsa, **sepet sayfasında**, **sepet çekmecesinde** ve **ödeme sayfasında** bir "Kasa önü fırsatı" kutusu açılır. Kutuda indirimli ürünler üstü çizili eski fiyat ve yeni fiyatla görünür; müşteri **Ekle** ile tek tıkla sepete ekler. İndirim sepet satırında ve özette fırsat metniyle ayrı bir satır olarak gösterilir.
+
+### Fırsat oluşturma
+
+1. Sol menüden **Kasa önü fırsatları**'na, ardından **Yeni fırsat**'a tıklayın.
+2. **İç ad** (yalnızca panelde görünür) ve **Müşteriye görünen metin**'i yazın. Örnek: `Çantanıza makrome askı %20 indirimli`.
+3. **1. Bu ürünlerden birini alan…** bölümünde tetikleyici ürünleri arayıp ekleyin (ör. tüm çantalar).
+4. **2. …bu ürünleri indirimli alır** bölümünde indirimli ürünleri ekleyin (ör. makrome askılar). Fırsat kutusunda bu sırayla gösterilirler.
+5. **İndirim türü**'nü ve değerini girin, gerekirse başlangıç ve bitiş tarihi seçin, **Kaydet**'e basın.
+
+| Alan | Anlamı | Örnek |
+|---|---|---|
+| **İndirim türü: Yüzde** | İndirimli ürünün fiyatından yüzde düşülür | %20 |
+| **Adet başına tutar indirimi** | Her indirimli üründen sabit tutar düşülür | 50 ₺ |
+| **Sabit fiyat** | İndirimli ürün bu fiyattan satılır | 199 ₺ |
+| **Tetikleyici başına indirimli adet** | 1 ise 1 çanta = 1 indirimli askı, 2 çanta = 2 indirimli askı | 1 |
+| **Başlangıç / Bitiş** | Fırsat bu tarihler arasında kendiliğinden açılır ve kapanır | 01.01.2027 – 15.01.2027 |
+| **Aktif** | Kapatırsanız fırsat silinmeden durur | Açık |
+
+### Fırsat nasıl işler?
+
+- Sepette birden fazla uygun indirimli ürün varsa **en ucuzu** indirimli olur.
+- Bir ürün aynı fırsatta hem tetikleyici hem indirimli olamaz. Bir ürün adedine en fazla bir fırsat uygulanır; birden fazla fırsat aynı ürünü kapsıyorsa listede üstteki geçerli olur.
+- **İndirim kodlarıyla birleşmez.** Müşteri kod girerse o sepette fırsat indirimi uygulanmaz; kod alanının altında "kodu kaldırırsanız kampanya X ₺ indirim sağlar" notu görünür.
+- Yalnızca **web sitesi siparişlerinde** geçerlidir; Trendyol fiyatlarına ve siparişlerine dokunmaz.
+- İndirim, siparişin indirim toplamına eklenir. Ödeme sağlayıcısına giden sepet, fatura ve KDV hesabı indirimli tutara göre yapılır. Sipariş detayında ve yazdırılan belgede fırsatın adı görünür.
+
+### Sık yapılan hatalar (kasa önü fırsatları)
+
+- **Aynı ürünü iki tarafa eklemek:** Kayıt reddedilir; tetikleyici ve indirimli ürünler ayrı olmalıdır.
+- **Kuponla birlikte çalışacağını sanmak:** Kupon girilen sepette fırsat uygulanmaz.
+- **Tükenen ürünler:** Stokta olmayan indirimli ürünler fırsat kutusunda gösterilmez.

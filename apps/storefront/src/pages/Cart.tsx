@@ -3,6 +3,7 @@ import { useCart } from "../cart/CartContext";
 import { CartLines } from "../components/CartLines";
 import { CheckoutSteps } from "../components/CheckoutSteps";
 import { CouponField } from "../components/CouponField";
+import { CartOffers, DiscountRows } from "../components/CartOffers";
 import { ShippingProgress } from "../components/CartDrawer";
 import { BagIcon, LockIcon } from "../lib/Icons";
 import { useMoney } from "../components/Money";
@@ -35,13 +36,13 @@ export default function CartPage() {
         </div>
       ) : (
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_400px] lg:gap-10">
-          <div className="card px-5 sm:px-6"><CartLines /></div>
+          <div className="space-y-5"><div className="card px-5 sm:px-6"><CartLines /></div><CartOffers /></div>
           <aside className="card h-fit space-y-5 p-6 lg:sticky lg:top-28" aria-label={t("cart.total")}>
             <ShippingProgress subtotal={totals.subtotal} />
             <CouponField />
             <dl className="space-y-2.5 text-sm">
               <div className="flex justify-between"><dt className="text-muted">{t("cart.subtotal")}</dt><dd className="tabular-nums">{money(totals.subtotal, currency)}</dd></div>
-              {totals.discount > 0 && <div className="flex justify-between text-success"><dt>{t("cart.discount")}</dt><dd className="tabular-nums">−{money(totals.discount, currency)}</dd></div>}
+              <DiscountRows />
               <div className="flex justify-between"><dt className="text-muted">{t("cart.shipping")}</dt><dd className="tabular-nums">{totals.shipping === 0 ? t("cart.free") : money(totals.shipping, currency)}</dd></div>
               <div className="flex items-baseline justify-between border-t border-line pt-4 text-base font-semibold"><dt>{t("cart.total")}</dt><dd className="text-2xl tabular-nums">{money(totals.total, currency)}</dd></div>
             </dl>

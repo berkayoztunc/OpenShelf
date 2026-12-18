@@ -17,6 +17,7 @@ export const nav = {
   "nav.media": "Media",
   "nav.categories": "Categories",
   "nav.customers": "Customers",
+  "nav.promotions": "Checkout deals",
   "nav.coupons": "Coupons",
   "nav.integrations": "Integrations",
   "nav.settings": "Settings",

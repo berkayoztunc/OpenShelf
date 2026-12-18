@@ -36,6 +36,9 @@ export interface OrderRow {
   invoice?: { status: string; number?: string } | null;
 }
 export interface OrderDetail extends OrderRow {
+  /** cart promotions ("kasa önü fırsatı") applied at checkout; amounts are part of the order discount */
+  promotions?: { id: string; label: string; amount: number }[];
+  couponCode?: string | null; discountTotal?: number;
   /** imageUrl: the product's first photo (null when the line is not linked to a catalogue product or it has no photo). */
   items: { id: string; title: string; sku?: string; quantity: number; unitPrice: number; total: number; productId?: string | null; imageUrl?: string | null }[];
   payments: { id: string; provider: string; status: string; amount: number; createdAt?: string; isMock?: boolean }[];

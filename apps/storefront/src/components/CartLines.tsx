@@ -19,8 +19,9 @@ export function CartLines() {
               <div className="min-w-0">
                 {i.productSlug ? <Link to={`/product/${i.productSlug}`} className="line-clamp-2 text-sm font-medium leading-snug hover:text-brand-ink">{i.title}</Link> : <p className="line-clamp-2 text-sm font-medium">{i.title}</p>}
                 {i.variantTitle && <p className="mt-0.5 text-xs text-muted">{i.variantTitle}</p>}
+                {!!i.promoDiscount && <p className="mt-1 inline-flex rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">{t("offers.lineBadge")}</p>}
               </div>
-              <p className="text-sm font-semibold tabular-nums">{money(i.unitPrice * i.quantity, currency)}</p>
+              <p className="text-right text-sm font-semibold tabular-nums">{i.promoDiscount ? <><s className="block text-xs font-normal text-muted">{money(i.unitPrice * i.quantity, currency)}</s><span className="text-success">{money(i.unitPrice * i.quantity - i.promoDiscount, currency)}</span></> : money(i.unitPrice * i.quantity, currency)}</p>
             </div>
             <div className="mt-auto flex items-center justify-between pt-2">
               <div className="inline-flex items-center rounded-full border border-line bg-canvas" role="group" aria-label={`${t("product.quantity")}: ${i.title}`}>

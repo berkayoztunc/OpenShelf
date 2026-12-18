@@ -90,6 +90,14 @@ export interface CartItem {
   productSlug?: string;
   available?: number;
   category?: string;
+  /** cart-promotion discount on this line (minor units) */
+  promoDiscount?: number;
+}
+export interface AppliedPromotion { id: string; label: string; amount: number }
+/** "Kasa önü fırsatı": a target product the cart has unlocked a discount for. */
+export interface CartOffer {
+  promotionId: string; label: string; remaining: number;
+  products: { id: string; slug: string; name: string; image: string | null; variants: { id: string; title: string | null; price: number; discountedPrice: number; available: number }[] }[];
 }
 export interface Cart {
   id: string;
@@ -100,6 +108,10 @@ export interface Cart {
   total?: number;
   currency?: string;
   couponCode?: string | null;
+  promotions?: AppliedPromotion[];
+  promotionDiscount?: number;
+  /** a coupon is applied, so promotions are off: what they would have saved */
+  promotionsSkipped?: number;
 }
 
 export interface Address {
@@ -145,7 +157,7 @@ export interface OrderView {
   currency: string;
   items: OrderItemView[];
   subtotal?: number; shipping?: number; discount?: number; tax?: number; total: number;
-  createdAt?: string; email?: string; couponCode?: string | null;
+  createdAt?: string; email?: string; couponCode?: string | null; promotions?: AppliedPromotion[];
   shippingAddress?: Partial<Address>;
   /** `hand`: the store handed the order over in person (no carrier, no tracking). */
   shipment?: { carrier?: string; trackingNumber?: string; trackingUrl?: string; status?: string; hand?: boolean } | null;

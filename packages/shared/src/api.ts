@@ -111,6 +111,23 @@ export const CouponInput = z.object({
   .refine((c) => c.type === "free_shipping" || c.value >= 1, { message: "value must be >= 1", path: ["value"] })
   .transform((c) => (c.type === "free_shipping" ? { ...c, value: 0 } : c));
 
+// ---------- promotions (kasa önü fırsatı) ----------
+export const PROMOTION_DISCOUNT_TYPES = ["percent", "fixed", "fixed_price"] as const;
+export type PromotionDiscountType = (typeof PROMOTION_DISCOUNT_TYPES)[number];
+const productIdList = z.array(z.string().min(1).max(60)).min(1).max(100).transform((a) => [...new Set(a)]);
+/** "Buy a trigger product, get target products cheaper." Products are picked one by one (no categories). */
+export const PromotionInput = z.object({
+  name: z.string().trim().min(1).max(120), labelTr: z.string().trim().min(1).max(120), labelEn: z.string().trim().max(120).nullable().optional(),
+  triggerProductIds: productIdList, targetProductIds: productIdList,
+  discountType: z.enum(PROMOTION_DISCOUNT_TYPES), discountValue: z.number().int().min(1),
+  perTrigger: z.number().int().min(1).max(10).default(1),
+  startsAt: z.string().datetime().nullable().optional(), endsAt: z.string().datetime().nullable().optional(),
+  active: z.boolean().default(true), position: z.number().int().min(0).max(1000).default(0),
+}).refine((p) => p.discountType !== "percent" || p.discountValue <= 100, { message: "percent must be <= 100", path: ["discountValue"] })
+  .refine((p) => !p.triggerProductIds.some((id) => p.targetProductIds.includes(id)), { message: "a product cannot be both trigger and target", path: ["targetProductIds"] })
+  .refine((p) => !p.startsAt || !p.endsAt || p.startsAt < p.endsAt, { message: "endsAt must be after startsAt", path: ["endsAt"] });
+export type PromotionInput = z.infer<typeof PromotionInput>;
+
 // ---------- orders ----------
 export const OrderStatusBody = z.object({ status: z.enum(["pending", "awaiting_payment", "paid", "fulfilling", "shipped", "delivered", "cancelled", "refunded"]) });
 export const RefundBody = z.object({ amount: z.number().int().min(1), reason: z.string().max(300).optional() });

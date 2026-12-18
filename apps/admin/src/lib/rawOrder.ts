@@ -9,7 +9,7 @@ export interface RawAddress { name?: string; surname?: string; phone?: string; l
 export interface RawOrder {
   id: string; number: string; source: string; status: string; email?: string; createdAt: string | number; currency: string;
   shippingAddress?: RawAddress; billingAddress?: RawAddress | null; notes?: string | null;
-  subtotal: number; discountTotal: number; shippingTotal: number; taxTotal: number; total: number; couponCode?: string | null;
+  subtotal: number; discountTotal: number; shippingTotal: number; taxTotal: number; total: number; couponCode?: string | null; promotions?: { id: string; label: string; amount: number }[] | null;
   items: { id: string; sku: string; name: string; quantity: number; unitPrice: number; taxRate?: number; variantId?: string | null }[];
   payments: { id: string; provider: string; status: string; amount: number; isMock?: boolean }[];
   shipments: { id: string; carrier?: string | null; trackingNumber?: string | null; status: string; labelUrl?: string | null; provider?: string; trackingUrl?: string | null; externalPackageId?: string | null }[];

@@ -171,6 +171,23 @@ export const coupons = sqliteTable("coupons", {
   maxUses: integer("max_uses"), maxUsesPerCustomer: integer("max_uses_per_customer"), used: integer("used").notNull().default(0), expiresAt: integer("expires_at", { mode: "timestamp" }),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
 });
+/**
+ * Automatic cart promotions ("kasa önü fırsatı"): buying a trigger product makes target products cheaper in the same cart.
+ * No code is entered; never combined with a coupon (a valid coupon switches promotions off for that cart).
+ */
+export const promotions = sqliteTable("promotions", {
+  id: id(), name: text("name").notNull(),                       // admin-only name
+  labelTr: text("label_tr").notNull(), labelEn: text("label_en"), // what the shopper sees in the cart
+  triggerProductIds: text("trigger_product_ids", { mode: "json" }).$type<string[]>().notNull(),
+  targetProductIds: text("target_product_ids", { mode: "json" }).$type<string[]>().notNull(),
+  discountType: text("discount_type").notNull(),                 // percent|fixed|fixed_price
+  discountValue: integer("discount_value").notNull(),            // percent 1-100, else minor units per unit
+  perTrigger: integer("per_trigger").notNull().default(1),        // discounted target units per trigger unit
+  startsAt: integer("starts_at", { mode: "timestamp" }), endsAt: integer("ends_at", { mode: "timestamp" }),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  position: integer("position").notNull().default(0),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+});
 export const orders = sqliteTable("orders", {
   id: id(), number: text("number").notNull().unique(), source: text("source").notNull().default("website"), externalOrderId: text("external_order_id"),
   status: text("status").notNull().default("pending"), customerId: text("customer_id"), email: text("email").notNull(),
@@ -178,6 +195,8 @@ export const orders = sqliteTable("orders", {
   currency: text("currency").notNull().default("TRY"), subtotal: integer("subtotal").notNull(), discountTotal: integer("discount_total").notNull().default(0),
   shippingTotal: integer("shipping_total").notNull().default(0), taxTotal: integer("tax_total").notNull().default(0), total: integer("total").notNull(),
   couponCode: text("coupon_code"), trackingToken: text("tracking_token").notNull(), // for guest order tracking
+  /** Snapshot of the cart promotions applied at checkout: [{id,label,amount}] (amount minor units, part of discountTotal). */
+  promotions: text("promotions", { mode: "json" }).$type<{ id: string; label: string; amount: number }[]>(),
   consent: text("consent", { mode: "json" }), attribution: text("attribution", { mode: "json" }), // consent snapshot + utm/fbc/fbp/gaClientId
   clientIp: text("client_ip"), userAgent: text("user_agent"), notes: text("notes"),
   createdAt: createdAt(), updatedAt: updatedAt(),

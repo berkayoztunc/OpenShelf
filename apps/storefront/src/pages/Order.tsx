@@ -89,7 +89,8 @@ export default function Order() {
   const a = order.shippingAddress;
   const date = order.createdAt ? new Intl.DateTimeFormat(locale === "tr" ? "tr-TR" : "en-GB", { dateStyle: "long", timeStyle: "short" }).format(new Date(order.createdAt)) : null;
   const at = PROGRESS[order.status];
-  const discount = order.discount ?? 0; const tax = order.tax ?? 0;
+  const promos = order.promotions ?? []; const promoTotal = promos.reduce((n, p) => n + p.amount, 0);
+  const discount = Math.max(0, (order.discount ?? 0) - promoTotal); const tax = order.tax ?? 0;
   const trackUrl = order.shipment?.trackingUrl && /^https?:\/\//.test(order.shipment.trackingUrl) ? order.shipment.trackingUrl : null;
   return (
     <div className="container-x max-w-5xl py-8 sm:py-12">
@@ -135,6 +136,7 @@ export default function Order() {
           </ul>
           <dl className="space-y-2 border-t border-line pt-4 text-sm">
             {order.subtotal !== undefined && <div className="flex justify-between"><dt className="text-muted">{t("cart.subtotal")}</dt><dd className="tabular-nums">{money(order.subtotal, cur)}</dd></div>}
+            {promos.map((p) => <div key={p.id} className="flex justify-between gap-3 text-success"><dt className="min-w-0">{p.label}</dt><dd className="shrink-0 tabular-nums">−{money(p.amount, cur)}</dd></div>)}
             {discount > 0 && <div className="flex justify-between text-success"><dt>{t("cart.discount")}{order.couponCode && <span className="ml-1.5 text-xs">({t("order.coupon", { code: order.couponCode })})</span>}</dt><dd className="tabular-nums">−{money(discount, cur)}</dd></div>}
             {order.shipping !== undefined && <div className="flex justify-between"><dt className="text-muted">{t("cart.shipping")}{discount <= 0 && order.couponCode && order.shipping === 0 && <span className="ml-1.5 text-xs">({t("order.coupon", { code: order.couponCode })})</span>}</dt><dd className="tabular-nums">{order.shipping === 0 ? t("cart.free") : money(order.shipping, cur)}</dd></div>}
             {tax > 0 && !g.pricesIncludeTax && <div className="flex justify-between"><dt className="text-muted">{t("order.tax")}</dt><dd className="tabular-nums">{money(tax, cur)}</dd></div>}

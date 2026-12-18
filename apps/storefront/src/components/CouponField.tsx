@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useCart } from "../cart/CartContext";
 import { useI18n } from "../i18n";
+import { useMoney } from "./Money";
 
 /**
  * Discount-code input. Deliberately not a <form>: the checkout summary already lives
@@ -9,6 +10,7 @@ import { useI18n } from "../i18n";
 export function CouponField({ className }: { className?: string }) {
   const { t } = useI18n();
   const { cart, applyCoupon, removeCoupon, busy } = useCart();
+  const money = useMoney();
   const [code, setCode] = useState("");
   const [err, setErr] = useState(false);
   const id = useId();
@@ -34,6 +36,7 @@ export function CouponField({ className }: { className?: string }) {
         <input id={id} className="field" placeholder={t("cart.coupon")} value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={onKey} aria-invalid={err} aria-describedby={err ? errId : undefined} autoComplete="off" />
         <button type="button" className="btn-ghost" disabled={busy} onClick={() => void apply()}>{t("cart.apply")}</button>
       </div>
+      {!!cart?.promotionsSkipped && cart.couponCode && <p className="mt-2 text-xs text-muted">{t("offers.couponBlocks", { amount: money(cart.promotionsSkipped, cart.currency) })}</p>}
       {err && <p id={errId} role="alert" className="mt-2 text-sm text-danger">{t("cart.couponError")}</p>}
       {cart?.couponCode && (
         <div className="mt-2 flex items-center justify-between gap-3 text-sm">

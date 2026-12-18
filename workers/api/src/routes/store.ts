@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { cartItems, carts, categories, coupons, customerConsents, customers, marketingEvents, orderItems, orders, payments, productImages, productMappings, products, productVariants, shipments, utmAttributions } from "@openshelf/db";
-import { attachReservations, CouponError, evaluateCoupon, InsufficientStockError, InvalidTransitionError, priceItems, releaseReservationIds, reserveStock, transitionOrder, type PricedCart } from "@openshelf/core";
+import { applyPromotions, attachReservations, CouponError, evaluateCoupon, InsufficientStockError, InvalidTransitionError, loadPromotionRules, priceItems, promoLabel, unitDiscount, releaseReservationIds, reserveStock, transitionOrder, type PricedCart } from "@openshelf/core";
 import type { ServerEventSink } from "@openshelf/integration-sdk";
 import { CartCouponBody, CartItemBody, CheckoutBody, ConsentBody, EVENT_NAMES, META_EVENT_MAP, SORT_KEYS, TrackBody, type SortKey } from "@openshelf/shared";
 import type { AppEnv, Db } from "../env";
@@ -192,6 +192,32 @@ store.post("/cart/:id/coupon", async (c) => {
   return c.json(cartJson(id, r.priced));
 });
 
+/**
+ * "Kasa önü fırsatları": target products the cart has unlocked a discount for but does not (fully) contain yet,
+ * with the price they would cost here. Empty while a coupon is applied (promotions never stack with coupons).
+ */
+store.get("/cart/:id/offers", async (c) => {
+  const id = c.req.param("id"); const db = c.get("db");
+  const { priced } = await pricedCart(c, id);
+  if (priced.couponCode || !priced.lines.length) return c.json({ items: [] });
+  const locale = await localeOf(c);
+  const res = applyPromotions(priced.lines.map((l) => ({ variantId: l.variantId, productId: l.productId, quantity: l.quantity, unitPrice: l.unitPrice })), await loadPromotionRules(db));
+  if (!res.open.length) return c.json({ items: [] });
+  const ids = [...new Set(res.open.flatMap((o) => o.rule.targetProductIds))];
+  const rows = await db.select().from(products).where(and(inArray(products.id, ids), eq(products.status, "active")));
+  const byId = new Map((await hydrateProducts(db, rows)).map((p) => [p.id, p]));
+  const items = res.open.map(({ rule, remaining }) => ({
+    promotionId: rule.id, label: promoLabel(rule, locale), remaining, discountType: rule.discountType, discountValue: rule.discountValue,
+    products: rule.targetProductIds.map((pid) => byId.get(pid)).filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({
+      id: p.id, slug: p.slug, name: locale === "en" && p.nameEn ? p.nameEn : p.nameTr, image: p.images[0]?.url ?? null,
+      variants: p.variants.filter((v) => v.active && v.prices.website != null && availableOf(v.stock) > 0).map((v) => ({
+        id: v.id, title: v.title, price: v.prices.website!, discountedPrice: v.prices.website! - unitDiscount(rule, v.prices.website!), available: availableOf(v.stock),
+      })),
+    })).filter((p) => p.variants.length > 0).slice(0, 8),
+  })).filter((o) => o.products.length > 0);
+  return c.json({ items });
+});
+
 // ---------- checkout ----------
 const orderNumber = () => `OS-${Date.now().toString(36).toUpperCase()}${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
 
@@ -286,7 +312,7 @@ store.post("/checkout", async (c) => {
       db.insert(orders).values({
         id: orderId, number, source: "website", status: "awaiting_payment", customerId: cust!.id, email,
         shippingAddress: b.shippingAddress, billingAddress: b.billingAddress ?? null, currency: priced.currency, subtotal: priced.subtotal, discountTotal: priced.discount,
-        shippingTotal: priced.shipping, taxTotal: priced.tax, total: priced.total, couponCode: priced.couponCode, trackingToken, consent, attribution: b.attribution ?? null, clientIp: ip, userAgent: ua,
+        shippingTotal: priced.shipping, taxTotal: priced.tax, total: priced.total, couponCode: priced.couponCode, promotions: priced.promotions.length ? priced.promotions : null, trackingToken, consent, attribution: b.attribution ?? null, clientIp: ip, userAgent: ua,
       }),
       db.insert(orderItems).values(priced.lines.map((l) => ({ id: crypto.randomUUID(), orderId, variantId: l.variantId, sku: l.sku, name: l.variantTitle ? `${l.name} - ${l.variantTitle}` : l.name, quantity: l.quantity, unitPrice: l.unitPrice, taxRate: l.taxRate }))),
     ]);
@@ -308,7 +334,7 @@ store.post("/checkout", async (c) => {
         orderId, orderNumber: number, amount: priced.total, currency: priced.currency,
         buyer: { id: cust!.id, name: first, surname: surname || first, email: b.email, phone: addr.phone, ip, address: [addr.line1, addr.line2].filter(Boolean).join(" "), city: addr.city, country: addr.country === "TR" ? "Turkey" : addr.country, zip: addr.zip, identityNumber: addr.identityNumber },
         // must add up to the amount charged: shipping is its own line, discounts are spread over the product lines
-        items: buildPaymentBasket(priced.lines, priced.total, priced.shipping),
+        items: buildPaymentBasket(priced.lines.map((l) => ({ ...l, lineTotal: l.lineTotal - l.promoDiscount })), priced.total, priced.shipping),
         callbackUrl: `${env.API_ORIGIN}/api/store/payment/callback/${provider.id}`,
       });
     } catch (e) {
@@ -365,7 +391,7 @@ store.get("/orders/:number", async (c) => {
   return c.json({
     number: o.number, status: o.status, currency: o.currency, createdAt: o.createdAt, email: o.email, shippingAddress: o.shippingAddress,
     subtotal: o.subtotal, discountTotal: o.discountTotal, shippingTotal: o.shippingTotal, taxTotal: o.taxTotal, total: o.total, consent: o.consent,
-    couponCode: o.couponCode,
+    couponCode: o.couponCode, promotions: o.promotions ?? [],
     items: items.map((i) => {
       const v = i.variantId ? vBy.get(i.variantId) : undefined;
       return {

@@ -169,7 +169,7 @@ export function SummaryDoc({ order, seller }: { order: RawOrder; seller: Seller 
         <tbody>{order.items.map((i) => <tr key={i.id}><td>{i.name}</td><td>{i.sku}</td><td className="r">{i.quantity}</td><td className="r">{money(i.unitPrice, c)}</td><td className="r">{money(i.unitPrice * i.quantity, c)}</td></tr>)}</tbody></table>
       <div className="pr-sum"><table><tbody>
         <tr><td>{bi("print.h.subtotal")}</td><td className="r">{money(order.subtotal, c)}</td></tr>
-        {order.discountTotal > 0 && <tr><td>{bi("print.h.discountRow")}{order.couponCode ? ` (${order.couponCode})` : ""}</td><td className="r">-{money(order.discountTotal, c)}</td></tr>}
+        {order.discountTotal > 0 && <tr><td>{bi("print.h.discountRow")}{order.couponCode ? ` (${order.couponCode})` : order.promotions?.length ? ` (${order.promotions.map((p) => p.label).join(", ")})` : ""}</td><td className="r">-{money(order.discountTotal, c)}</td></tr>}
         <tr><td>{bi("print.h.shipping")}</td><td className="r">{money(order.shippingTotal, c)}</td></tr>
         <tr><td>{bi("print.h.vatIncluded")}</td><td className="r">{money(order.taxTotal, c)}</td></tr>
         <tr className="pr-grand"><td>{bi("print.h.total")}</td><td className="r">{money(order.total, c)}</td></tr>

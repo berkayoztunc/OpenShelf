@@ -273,3 +273,38 @@ Coupons are discount codes that customers enter in the cart. Shoppers can enter 
 - **Mixing up fixed amount and percentage:** If you enter `50` and leave the type as **Percent**, you give a 50% discount.
 - **Assuming an expired coupon is active:** A coupon past its date does not work, even if it shows as **Active** in the list.
 - **Deleting a coupon:** Past orders are preserved, but the code can no longer be used. To pause it temporarily, turn **Active** off.
+
+## Checkout deals {#kasa-onu-firsatlari}
+
+A checkout deal offers other products **at a discount in the same cart** to a customer who buys a product. Example: a customer who buys a bag gets a macramé strap 20% off. No code is needed. When a trigger product is in the cart, a "Checkout deal" box appears on the **cart page**, in the **cart drawer** and on the **checkout page**. The box shows the discounted products with the old price struck through and the deal price; the customer adds one with a single **Add** tap. The discount appears on the cart line and as its own row, with the deal text, in the summary.
+
+### Creating a deal
+
+1. In the left menu click **Checkout deals**, then **New deal**.
+2. Enter an **Internal name** (admin only) and the **Customer-facing text**. Example: `Çantanıza makrome askı %20 indirimli`.
+3. Under **1. A customer who buys one of these…** search and add the trigger products (e.g. all bags).
+4. Under **2. …gets these products at a discount** add the discounted products (e.g. macramé straps). They are shown in this order in the deal box.
+5. Pick the **Discount type** and value, optionally a start and end date, and click **Save**.
+
+| Field | Meaning | Example |
+|---|---|---|
+| **Discount type: Percentage** | A percentage off the discounted product's price | 20% |
+| **Amount off per unit** | A fixed amount off each discounted unit | ₺50 |
+| **Fixed price** | The discounted product sells at this price | ₺199 |
+| **Discounted units per trigger unit** | With 1: 1 bag = 1 discounted strap, 2 bags = 2 discounted straps | 1 |
+| **Start / End** | The deal switches itself on and off between these dates | 01.01.2027 – 15.01.2027 |
+| **Active** | Turn off to pause the deal without deleting it | On |
+
+### How a deal works
+
+- When several eligible discounted products are in the cart, the **cheapest** one is discounted.
+- A product cannot be both a trigger and a discounted product in the same deal. A unit gets at most one deal; when several deals cover the same product, the one higher in the list wins.
+- **Deals never combine with discount codes.** If the customer enters a code, the deal discount is not applied to that cart; a note under the code field says how much the deal would save without the code.
+- Deals apply to **website orders only**; Trendyol prices and orders are not affected.
+- The discount is added to the order's discount total. The basket sent to the payment provider, the invoice and the VAT are all based on the discounted amount. The order detail and printed documents show the deal's name.
+
+### Common mistakes (checkout deals)
+
+- **Adding the same product on both sides:** Saving is refused; trigger and discounted products must be different.
+- **Expecting it to work with a coupon:** A cart with a code does not get the deal.
+- **Sold-out products:** Discounted products that are out of stock are not shown in the deal box.

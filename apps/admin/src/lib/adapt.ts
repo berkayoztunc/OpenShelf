@@ -65,6 +65,7 @@ export const orderDetailFromApi = (o: W): OrderDetail => ({
   invoices: (o.invoices ?? []).map((i: W) => ({ id: i.id, type: i.type, number: i.number ?? undefined, status: i.status, url: i.pdfUrl ?? undefined, createdAt: iso(i.createdAt), manual: !!i.manual })),
   events: (o.events ?? []).map((e: W, n: number) => ({ id: String(n), type: e.type, detail: e.detail == null ? undefined : typeof e.detail === "string" ? e.detail : JSON.stringify(e.detail).slice(0, 200), createdAt: iso(e.at) ?? "" })),
   shippingAddress: o.shippingAddress,
+  promotions: Array.isArray(o.promotions) ? o.promotions : [], couponCode: o.couponCode ?? null, discountTotal: o.discountTotal ?? 0,
 });
 
 export const customerFromApi = (c: W): Customer => ({

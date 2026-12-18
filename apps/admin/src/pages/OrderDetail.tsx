@@ -130,6 +130,8 @@ export default function OrderDetail() {
                 </div>
               </Td><Td>{i.quantity}</Td><Td>{money(i.unitPrice, o.currency)}</Td><Td>{money(i.total, o.currency)}</Td></tr>
             ))}</Table>
+            {(o.promotions ?? []).map((p) => <p key={p.id} className="mt-3 text-right text-sm text-success">{t("orders.detail.promoLine", { label: p.label, amount: money(p.amount, o.currency) })}</p>)}
+            {!!o.couponCode && (o.discountTotal ?? 0) > 0 && <p className="mt-1 text-right text-sm text-success">{t("orders.detail.couponLine", { code: o.couponCode, amount: money(o.discountTotal ?? 0, o.currency) })}</p>}
             <p className="mt-3 text-right font-semibold">{t("orders.detail.totalLine", { total: money(o.total, o.currency) })}</p>
           </Card>
           {!managed && <Card title={t("orders.detail.payments")} actions={!managed && o.payments.length > 0 && ["awaiting_payment", "pending", "cancelled"].includes(o.status) && <Button size="sm" variant="secondary" title={t("orders.recheck.title")} loading={recheck.isPending} onClick={() => recheck.mutate()}>{t("orders.recheck.action")}</Button>}>{o.payments.length === 0 ? <EmptyState title={t("orders.detail.payments.empty")} description={t("orders.detail.payments.emptyBody")} /> : (

@@ -127,6 +127,13 @@
       "when": 1796745681804,
       "tag": "0017_freezing_agent_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797615407381,
+      "tag": "0018_open_tombstone",
+      "breakpoints": true
     }
   ]
 }

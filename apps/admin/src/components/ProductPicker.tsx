@@ -15,7 +15,7 @@ const fromPrice = (p?: Row) => { const v = (p?.variants ?? []).map((x) => x.pric
 export type PickerKeys = Record<"empty" | "missing" | "top" | "up" | "down" | "remove" | "full" | "searchLabel" | "searchPlaceholder" | "searchHint" | "results" | "none" | "add" | "addButton", MessageKey>;
 
 /** Ordered grid of storefront-like product cards: drag & drop to reorder (buttons for keyboard/touch), remove, and and a search box to add more (active products only). */
-export function ProductPicker({ ids, onChange, max, keys }: { ids: string[]; onChange: (ids: string[]) => void; max: number; keys: PickerKeys }) {
+export function ProductPicker({ ids, onChange, max, keys, dragHint = true }: { ids: string[]; onChange: (ids: string[]) => void; max: number; keys: PickerKeys; /** show the "order is the storefront order" hint */ dragHint?: boolean }) {
   const { t } = useT();
   const [q, setQ] = useState(""); const dq = useDebounced(q);
   const idSet = [...ids].sort().join(",");
@@ -36,7 +36,7 @@ export function ProductPicker({ ids, onChange, max, keys }: { ids: string[]; onC
     <div>
       {ids.length === 0 ? <p className="mb-4 rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">{t(keys.empty)}</p> : (
         <>
-        <p className="mb-3 flex items-center gap-1.5 text-xs text-muted"><GripVertical size={13} aria-hidden />{t("picker.dragHint")}</p>
+        {dragHint && <p className="mb-3 flex items-center gap-1.5 text-xs text-muted"><GripVertical size={13} aria-hidden />{t("picker.dragHint")}</p>}
         <ol className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" onDragOver={(e) => { if (drag != null) e.preventDefault(); }}>{ids.map((id, i) => {
           const p = byId.get(id); const img = thumb(p); const price = fromPrice(p);
           const dragging = drag === i; const target = over === i && drag != null && drag !== i;

@@ -1,5 +1,6 @@
 import { and, eq, inArray, asc } from "drizzle-orm";
-import { products, productVariants, channelPrices, inventory, coupons, productImages } from "@openshelf/db";
+import { products, productVariants, channelPrices, inventory, coupons, productImages, promotions } from "@openshelf/db";
+import { applyPromotions, type AppliedPromotion, type PromotionRule } from "./promotions";
 import type { CheckoutSettings_ } from "./settings-types";
 import type { Db } from "./types";
 
@@ -8,10 +9,22 @@ export class CouponError extends Error { constructor(public code: string, messag
 export interface PricedLine {
   variantId: string; productId: string; slug: string; sku: string; name: string; variantTitle: string | null;
   quantity: number; unitPrice: number; compareAtPrice: number | null; lineTotal: number; taxRate: number; available: number; imageUrl: string | null;
+  /** cart-promotion discount on this line (minor units, already part of the cart `discount`) */
+  promoDiscount: number;
 }
 export interface PricedCart {
   currency: string; lines: PricedLine[]; invalid: string[]; subtotal: number; discount: number; shipping: number; tax: number; total: number;
   couponCode: string | null; couponError: string | null;
+  /** cart promotions applied ("kasa önü fırsatı"); their sum is `promotionDiscount`, which is included in `discount` */
+  promotions: AppliedPromotion[]; promotionDiscount: number;
+  /** promotions are never combined with a coupon: what the promotions would have taken off had no coupon been applied */
+  promotionsSkipped: number;
+}
+
+/** Live-or-not promotion rows as engine rules (the engine filters by date/active itself). */
+export async function loadPromotionRules(db: Db): Promise<PromotionRule[]> {
+  const rows = await db.select().from(promotions).where(eq(promotions.active, true));
+  return rows.map((r) => ({ ...r, triggerProductIds: r.triggerProductIds ?? [], targetProductIds: r.targetProductIds ?? [] }));
 }
 
 /** `free_shipping` coupons take nothing off the goods; they only zero the shipping fee. */
@@ -32,7 +45,7 @@ export async function priceItems(db: Db, items: { variantId: string; quantity: n
   settings: CheckoutSettings_; currency: string; defaultTaxRate: number; pricesIncludeTax: boolean; couponCode?: string | null; locale?: "tr" | "en"; now?: Date;
 }): Promise<PricedCart> {
   const ids = [...new Set(items.map((i) => i.variantId))];
-  const empty: PricedCart = { currency: opts.currency, lines: [], invalid: [], subtotal: 0, discount: 0, shipping: 0, tax: 0, total: 0, couponCode: null, couponError: null };
+  const empty: PricedCart = { currency: opts.currency, lines: [], invalid: [], subtotal: 0, discount: 0, shipping: 0, tax: 0, total: 0, couponCode: null, couponError: null, promotions: [], promotionDiscount: 0, promotionsSkipped: 0 };
   if (!ids.length) return empty;
   const rows = await db.select({
     v: productVariants, p: products, price: channelPrices.price, compare: channelPrices.compareAtPrice,
@@ -57,11 +70,10 @@ export async function priceItems(db: Db, items: { variantId: string; quantity: n
     if (!r || !r.v.active || r.p.status !== "active" || r.price == null || quantity <= 0) { invalid.push(variantId); continue; }
     const taxRate = r.p.taxRate ?? opts.defaultTaxRate;
     const lineTotal = r.price * quantity;
-    rawTax += opts.pricesIncludeTax ? Math.round((lineTotal * taxRate) / (100 + taxRate)) : Math.round((lineTotal * taxRate) / 100);
     const name = opts.locale === "en" && r.p.nameEn ? r.p.nameEn : r.p.nameTr;
     lines.push({
       variantId, productId: r.p.id, slug: r.p.slug, sku: r.v.sku, name, variantTitle: r.v.title ?? null, quantity, unitPrice: r.price,
-      compareAtPrice: r.compare ?? null, lineTotal, taxRate, imageUrl: firstImg.get(r.p.id) ?? null,
+      compareAtPrice: r.compare ?? null, lineTotal, taxRate, imageUrl: firstImg.get(r.p.id) ?? null, promoDiscount: 0,
       available: Math.max(0, (r.total ?? 0) - (r.reserved ?? 0) - (r.safety ?? 0)),
     });
   }
@@ -71,8 +83,24 @@ export async function priceItems(db: Db, items: { variantId: string; quantity: n
     try { const c = await evaluateCoupon(db, opts.couponCode, subtotal, opts.now); discount = c.discount; freeShipping = c.freeShipping; couponCode = c.code; }
     catch (e) { if (e instanceof CouponError) couponError = e.code; else throw e; }
   }
-  const after = subtotal - discount;
-  const itemTax = subtotal > 0 ? Math.round(rawTax * (after / subtotal)) : 0;
+  // Cart promotions: automatic, but never together with a coupon (a valid coupon wins; we still report what it cost).
+  const rules = lines.length ? await loadPromotionRules(db) : [];
+  const promo = applyPromotions(lines.map((l) => ({ variantId: l.variantId, productId: l.productId, quantity: l.quantity, unitPrice: l.unitPrice })), rules, { now: opts.now, locale: opts.locale });
+  let promotionsSkipped = 0; let applied: AppliedPromotion[] = [];
+  if (couponCode) promotionsSkipped = promo.discount;
+  else if (promo.discount > 0) {
+    applied = promo.applied;
+    for (const l of lines) l.promoDiscount = promo.lineDiscounts.get(l.variantId) ?? 0;
+  }
+  const promotionDiscount = applied.reduce((s, a) => s + a.amount, 0);
+  for (const l of lines) {
+    const net = l.lineTotal - l.promoDiscount;
+    rawTax += opts.pricesIncludeTax ? Math.round((net * l.taxRate) / (100 + l.taxRate)) : Math.round((net * l.taxRate) / 100);
+  }
+  const afterPromo = subtotal - promotionDiscount;
+  const after = afterPromo - discount;
+  discount += promotionDiscount;
+  const itemTax = afterPromo > 0 ? Math.round(rawTax * (after / afterPromo)) : 0;
   const { freeShippingThreshold, flatShippingFee } = opts.settings;
   const shipping = subtotal === 0 || freeShipping ? 0 : freeShippingThreshold != null && after >= freeShippingThreshold ? 0 : flatShippingFee;
   // Shipping is charged as a final amount (nothing is added on top), but its KDV is part of what the customer pays and of the invoice:
@@ -80,5 +108,5 @@ export async function priceItems(db: Db, items: { variantId: string; quantity: n
   const shipRate = lines[0]?.taxRate ?? 0;
   const shipTax = shipping > 0 ? Math.round((shipping * shipRate) / (100 + shipRate)) : 0;
   const total = after + shipping + (opts.pricesIncludeTax ? 0 : itemTax);
-  return { currency: opts.currency, lines, invalid, subtotal, discount, shipping, tax: itemTax + shipTax, total, couponCode, couponError };
+  return { currency: opts.currency, lines, invalid, subtotal, discount, shipping, tax: itemTax + shipTax, total, couponCode, couponError, promotions: applied, promotionDiscount, promotionsSkipped };
 }

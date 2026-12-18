@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import type { Address, CheckoutResponse } from "../api/types";
 import { useCart } from "../cart/CartContext";
 import { CouponField } from "../components/CouponField";
+import { CartOffers, DiscountRows } from "../components/CartOffers";
 import { TR_GEO } from "@openshelf/shared/src/trGeo";
 import { CheckoutSteps } from "../components/CheckoutSteps";
 import { Select } from "../components/Select";
@@ -215,14 +216,15 @@ export default function Checkout() {
               <li key={i.variantId} className="flex gap-3">
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-line ring-1 ring-ink/[.07]"><ProductImage src={i.imageUrl} alt="" title={i.title} className="absolute inset-0 size-full object-cover" /><span aria-hidden className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-canvas">{i.quantity}</span></div>
                 <div className="min-w-0 flex-1"><p className="line-clamp-2">{i.title}</p><p className="text-xs text-muted">{i.variantTitle} × {i.quantity}</p></div>
-                <p className="font-medium">{money(i.unitPrice * i.quantity, currency)}</p>
+                <p className="text-right font-medium tabular-nums">{i.promoDiscount ? <><s className="block text-xs font-normal text-muted">{money(i.unitPrice * i.quantity, currency)}</s><span className="text-success">{money(i.unitPrice * i.quantity - i.promoDiscount, currency)}</span></> : money(i.unitPrice * i.quantity, currency)}</p>
               </li>
             ))}
           </ul>
+          <CartOffers />
           <CouponField className="border-t border-line pt-5" />
           <dl className="space-y-2.5 border-t border-line pt-5 text-sm">
             <div className="flex justify-between"><dt>{t("cart.subtotal")}</dt><dd>{money(totals.subtotal, currency)}</dd></div>
-            {totals.discount > 0 && <div className="flex justify-between text-success"><dt>{t("cart.discount")}</dt><dd>−{money(totals.discount, currency)}</dd></div>}
+            <DiscountRows />
             <div className="flex justify-between"><dt>{t("cart.shipping")}</dt><dd>{totals.shipping === 0 ? t("cart.free") : money(totals.shipping, currency)}</dd></div>
             <div className="flex items-baseline justify-between border-t border-line pt-4 text-base font-semibold"><dt>{t("cart.total")}</dt><dd className="text-2xl tabular-nums">{money(totals.total, currency)}</dd></div>
           </dl>

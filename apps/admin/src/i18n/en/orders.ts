@@ -120,6 +120,8 @@ export const orders = {
   "orders.detail.col.total": "Total",
   "orders.detail.itemsCaption": "Order items",
   "orders.detail.totalLine": "Total: {total}",
+  "orders.detail.promoLine": "Checkout deal · {label}: −{amount}",
+  "orders.detail.couponLine": "Discount code {code}: −{amount}",
   "orders.detail.payments": "Payments",
   "orders.detail.payments.empty": "No payments",
   "orders.detail.payments.emptyBody": "The payment record appears here once the customer completes the payment.",
