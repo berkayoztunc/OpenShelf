@@ -69,25 +69,23 @@ describe("sidebar rendering", () => {
     expect(shell().getAttribute("data-sidebar")).toBe("expanded");
     expect(localStorage.getItem("os_admin_sidebar_collapsed")).toBe("0");
   });
-  it("mock mode adds the mock inbox under channels", async () => {
+  it("mock mode adds the mock inbox under channels", () => {
     render(true);
     const g = document.querySelector('[data-nav-group="channels"]') as HTMLElement;
-    await userEvent.click(within(g).getByRole("button"));
     expect(within(g).getAllByRole("link")).toHaveLength(6);
   });
-  it("titled groups start folded, unfold on click (remembered), and the current page's group is unfolded", async () => {
+  it("titled groups start unfolded, fold on click (remembered), and the current page's group unfolds again", async () => {
     render(false, "/orders");
     const group = (id: string) => document.querySelector(`[data-nav-group="${id}"]`) as HTMLElement;
-    expect(group("sales").getAttribute("data-open")).toBe("true");
+    for (const id of ["sales", "catalog", "marketing", "store", "channels", "reports", "administration"]) expect(group(id).getAttribute("data-open"), id).toBe("true");
+    const btn = within(group("catalog")).getByRole("button");
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(btn);
     expect(group("catalog").getAttribute("data-open")).toBe("false");
     expect(within(group("catalog")).queryByRole("link")).toBeNull();
-    const btn = within(group("catalog")).getByRole("button");
-    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(JSON.parse(localStorage.getItem("os_admin_nav_closed")!)).toEqual(["catalog"]);
     await userEvent.click(btn);
     expect(group("catalog").getAttribute("data-open")).toBe("true");
     expect(within(group("catalog")).getAllByRole("link")).toHaveLength(4);
-    expect(JSON.parse(localStorage.getItem("os_admin_nav_open")!)).toEqual(expect.arrayContaining(["sales", "catalog"]));
-    await userEvent.click(btn);
-    expect(group("catalog").getAttribute("data-open")).toBe("false");
   });
 });
