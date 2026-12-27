@@ -41,6 +41,7 @@ Bir sipariş verildiğinde müşteri bilgileri şu amaçlarla kullanılır ve pa
 * **Fatura:** Alıcı bilgileri fatura entegratörüne iletilir.
 * **Bildirimler:** E-posta ve telefon, yalnızca sipariş bilgilendirme mesajları için kullanılır.
 * **Reklam ölçümü:** Müşteri pazarlama çerezlerini kabul ettiyse sipariş bilgileri (düzenlenip özetlenmiş hâliyle) Meta'ya iletilebilir ([Analitik ve reklam](/help/analytics)).
+* **Müşterinin kendi tarayıcısı:** Müşteri ödeme adımına geçtiğinde e-posta, ad, telefon ve adres kendi tarayıcısında (localStorage) saklanır; bir sonraki alışverişte form dolu gelir ve değiştirilebilir. Kart bilgisi ve onay kutuları saklanmaz. Bu saklamayı KVKK / çerez metninizde belirtmenizi öneririz.
 
 Cloudflare, ödeme kuruluşu, kargo firması ve reklam platformları Türkiye dışında hizmet verebilir; bu, KVKK'daki yurt dışına aktarım kurallarını ilgilendirebilir. Gerekli bildirimleri ve metinleri hazırlamak sizin sorumluluğunuzdadır.
 

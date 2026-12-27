@@ -7,6 +7,7 @@ const cfg = vi.hoisted(() => ({ hero: undefined as unknown, locale: "tr" }));
 vi.mock("../store/ConfigContext", () => ({ useConfig: () => ({ config: { hero: cfg.hero, branding: { bannerUrls: [], bannerTitle: "", bannerSubtitle: "", bannerCtaLabel: "", bannerCtaUrl: "" }, general: { storeName: "Mağaza", tagline: "" }, checkout: { freeShippingThreshold: null } } }) }));
 vi.mock("../i18n", () => ({ useI18n: () => ({ t: (k: string, v?: { n?: number }) => (v?.n ? `${k} ${v.n}` : k), locale: cfg.locale }) }));
 vi.mock("../components/Money", () => ({ useMoney: () => (n: number) => String(n) }));
+import { drag } from "./drag";
 import { Banner } from "../components/Banner";
 
 const slide = (p: Partial<HeroSlideView> = {}): HeroSlideView => ({ imageUrl: "/media/a", mobileImageUrl: null, focus: 70, title: "Yeni sezon", titleEn: "New season", subtitle: "", subtitleEn: "", ctaLabel: "Gör", ctaLabelEn: "", link: "/category/canta", ...p });
@@ -41,14 +42,23 @@ describe("home page slider", () => {
     fireEvent.click(screen.getByLabelText("banner.next")); expect(active(c)).toBe("2 / 3");
     fireEvent.click(screen.getByLabelText("banner.goto 1")); expect(active(c)).toBe("1 / 3");
     const f = screen.getByTestId("hero-frame");
-    fireEvent.touchStart(f, { touches: [{ clientX: 300, clientY: 100 }] }); fireEvent.touchEnd(f, { changedTouches: [{ clientX: 200, clientY: 110 }] });
+    drag(f, [300, 100], [200, 110]);
     expect(active(c)).toBe("2 / 3");
     expect(fireEvent.click(c.querySelector("[data-active] a")!)).toBe(false); // default prevented
-    fireEvent.touchStart(f, { touches: [{ clientX: 300, clientY: 100 }] }); fireEvent.touchEnd(f, { changedTouches: [{ clientX: 250, clientY: 300 }] });
+    drag(f, [300, 100], [250, 300]);
     expect(active(c)).toBe("2 / 3"); // vertical scroll
     fireEvent.animationEnd(screen.getByTestId("hero-progress")); expect(active(c)).toBe("3 / 3");
     fireEvent.click(screen.getByLabelText("banner.pause")); expect(screen.queryByTestId("hero-progress")).toBeNull();
     act(() => { vi.advanceTimersByTime(60000); }); expect(active(c)).toBe("3 / 3");
+  });
+  it("the slide follows the finger, wraps backwards, and two slides wrap in both directions", () => {
+    let c = mount([slide(), slide({ imageUrl: "/media/b" }), slide({ imageUrl: "/media/c" })]); let f = c.querySelector('[data-testid="hero-frame"]') as HTMLElement;
+    fireEvent.pointerDown(f, { clientX: 100, clientY: 100, isPrimary: true, pointerId: 1 }); fireEvent.pointerMove(f, { clientX: 160, clientY: 102, pointerId: 1 });
+    expect(f.style.getPropertyValue("--dx")).toBe("60px"); expect(f.dataset.dragging).toBe(""); expect(c.querySelector('img[src="/media/c"]')).not.toBeNull();
+    fireEvent.pointerUp(f, { clientX: 200, clientY: 102, pointerId: 1 }); expect(active(c)).toBe("3 / 3"); expect(f.dataset.dragging).toBeUndefined();
+    c = mount([slide(), slide({ imageUrl: "/media/b" })]); f = c.querySelector('[data-testid="hero-frame"]') as HTMLElement;
+    drag(f, [100, 100], [220, 100]); expect(active(c)).toBe("2 / 2"); drag(f, [100, 100], [220, 100]); expect(active(c)).toBe("1 / 2");
+    expect(c.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
   });
   it("one slide has no controls; no slides shows the designed fallback", () => {
     mount([slide()]); expect(screen.queryByLabelText("banner.next")).toBeNull();

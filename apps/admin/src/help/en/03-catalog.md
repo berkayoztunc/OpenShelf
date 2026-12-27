@@ -179,7 +179,7 @@ The **Products** page shows price and stock in one list and lets you fix most th
 
 ## Product images {#urun-gorselleri}
 
-From the **Images** card you can add up to 30 photos to your product. The first image is the product's cover photo; it appears first on the storefront and in social sharing.
+From the **Images** card you can add up to 30 photos to your product. The first image is the product's cover photo; it appears first on the storefront and in social sharing. In product lists, shoppers can swipe through the first 6 photos right on the card.
 
 ### Adding images {#gorsel-ekleme}
 

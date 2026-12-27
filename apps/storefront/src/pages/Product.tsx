@@ -9,6 +9,8 @@ import { useI18n } from "../i18n";
 import { BagIcon, CheckIcon, ChevronIcon, MinusIcon, PlusIcon, ReturnIcon, ShieldIcon, TruckIcon } from "../lib/Icons";
 import { ProductImage } from "../components/ProductImage";
 import { ProductFamily } from "../components/ProductFamily";
+import { PhotoTrack } from "../components/PhotoTrack";
+import { useSwipe } from "../lib/useSwipe";
 import { Lightbox } from "../components/Lightbox";
 import { absUrl, useHead } from "../lib/head";
 import { breadcrumbLd, clip, jsonLdEnabled, pageTitle, siteHead } from "../lib/seo";
@@ -119,6 +121,9 @@ function ProductView({ product: p }: { product: ProductDetail }) {
   const th = config.checkout.freeShippingThreshold;
   const cur = p.images[img];
   const [zoom, setZoom] = useState<string | undefined>();
+  const [loadTo, setLoadTo] = useState(1);
+  useEffect(() => { setLoadTo((n) => Math.max(n, img + 1)); }, [img]);
+  const swipe = useSwipe({ index: img, count: p.images.length, touchOnly: true, onIndex: setImg }); // a mouse moves the zoom instead
   const [lightbox, setLightbox] = useState(false);
   const [copied, setCopied] = useState(false);
   const buyRef = useRef<HTMLDivElement>(null);
@@ -141,15 +146,16 @@ function ProductView({ product: p }: { product: ProductDetail }) {
       <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
         <div className="min-w-0">
         <div className="flex flex-col gap-3 lg:flex-row-reverse">
-          <div
-            className="group relative aspect-square flex-1 cursor-zoom-in overflow-hidden rounded-2xl bg-line ring-1 ring-ink/[.07] md:aspect-[4/5]"
+          <div {...swipe}
+            className="group group/swipe relative touch-pan-y touch-pinch-zoom aspect-square flex-1 cursor-zoom-in overflow-hidden rounded-2xl bg-line ring-1 ring-ink/[.07] md:aspect-[4/5]"
             onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setZoom(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`); }}
             onMouseLeave={() => setZoom(undefined)} style={{ "--zo": zoom ?? "50% 50%" } as React.CSSProperties}
             onClick={() => { if (cur) setLightbox(true); }}
           >
-            <ProductImage key={cur?.url ?? "none"} src={cur?.url} alt={cur?.alt} title={p.title} eager fetchPriority="high" width={800} height={1000}
-              className="absolute inset-0 size-full object-cover [transform-origin:var(--zo)] transition-transform duration-300 ease-out group-hover:scale-[1.6] motion-reduce:group-hover:scale-100"
-              />
+            <PhotoTrack index={img} count={Math.max(1, p.images.length)} loadTo={Math.max(loadTo, img)} render={(i) => (
+              <ProductImage src={p.images[i]?.url} alt={p.images[i]?.alt} title={p.title} eager={i === 0} fetchPriority={i === 0 ? "high" : "auto"} width={800} height={1000}
+                className="absolute inset-0 size-full object-cover [transform-origin:var(--zo)] transition-transform duration-300 ease-out group-hover:scale-[1.6] motion-reduce:group-hover:scale-100" />
+            )} />
             {sale && !soldOut && <span className="absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-xs font-bold text-stone-900 shadow-sm">−{sale.pct}%</span>}
             {p.images.length > 1 && (<>
               <button type="button" aria-label={t("lightbox.prev")} onClick={(e) => { e.stopPropagation(); setImg((img - 1 + p.images.length) % p.images.length); }} className="absolute left-3 top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink shadow-md backdrop-blur transition hover:bg-surface md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"><ChevronIcon dir="left" size={20} /></button>

@@ -69,3 +69,13 @@ describe("slider settings", () => {
     expect((await admin(owner, "/settings/hero", "PATCH", { slides: [{ mediaId: "m1", link: "javascript:alert(1)" }] })).status).toBe(400);
   });
 });
+
+describe("photos in product lists", () => {
+  it("lists carry up to 6 photos in order, for swiping on the card", async () => {
+    for (let i = 0; i < 8; i++) await env.DB.prepare("INSERT INTO product_images (id, product_id, url, position) VALUES (?1, 'pg-a', ?2, ?3)").bind(`pg-img-${i}`, `https://img.example.com/${i}.jpg`, i).run();
+    const p = (await j<any>(await call("/api/store/products?q=Zumra"))).items.find((x: any) => x.id === "pg-a");
+    await env.DB.prepare("DELETE FROM product_images WHERE id LIKE 'pg-img-%'").run();
+    expect(p.images.map((i: any) => i.url)).toEqual([0, 1, 2, 3, 4, 5].map((i) => `https://img.example.com/${i}.jpg`));
+    expect(p.image).toBe("https://img.example.com/0.jpg");
+  });
+});

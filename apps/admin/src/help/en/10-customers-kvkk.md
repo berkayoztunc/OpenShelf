@@ -41,6 +41,7 @@ When an order is placed, customer details are used and shared for these purposes
 * **Invoice:** The buyer's details are passed to the invoicing provider.
 * **Notifications:** The email and phone are used only for order update messages.
 * **Ad measurement:** If the customer accepted marketing cookies, order information (in a normalized and hashed form) may be passed to Meta ([Analytics and advertising](/help/analytics)).
+* **The shopper's own browser:** When a shopper proceeds to payment, their email, name, phone and address are kept in their own browser (localStorage), so the form is filled in next time and can still be edited. Card details and consent boxes are not stored. We recommend mentioning this in your privacy / cookie text.
 
 Cloudflare, the payment provider, the carrier and the advertising platforms may operate outside Türkiye; this may be relevant to KVKK's rules on transfers abroad. Preparing the required notices and texts is your responsibility.
 

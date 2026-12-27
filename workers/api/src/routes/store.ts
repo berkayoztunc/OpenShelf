@@ -71,6 +71,7 @@ async function trendyolLinks(db: Db, variantIds: string[]) {
     .where(and(eq(productMappings.provider, "trendyol"), inArray(productMappings.variantId, variantIds)));
   return new Map(rows.filter((r) => r.ext && /^\d+$/.test(r.ext)).map((r) => [r.v, r.ext!]));
 }
+const CARD_PHOTOS = 6;
 function shape(p: Awaited<ReturnType<typeof hydrateProducts>>[number], locale: "tr" | "en", detail: boolean, cx: SeoCx, tyIds?: Map<string, string>) {
   const vs = p.variants.filter((v) => v.active && v.prices.website != null).map((v) => ({
     id: v.id, sku: v.sku, title: v.title, options: v.options, price: v.prices.website!, compareAtPrice: v.compareAtPrice, available: availableOf(v.stock),
@@ -83,7 +84,9 @@ function shape(p: Awaited<ReturnType<typeof hydrateProducts>>[number], locale: "
     id: p.id, slug: p.slug, name: pick(p.nameTr, p.nameEn), nameTr: p.nameTr, nameEn: p.nameEn, brand: p.brand, categoryId: p.categoryId,
     image: p.images[0]?.url ?? null, priceFrom: prices.length ? Math.min(...prices) : null, priceTo: prices.length ? Math.max(...prices) : null,
     compareAtPrice: cheapest?.compareAtPrice ?? null, inStock: vs.some((v) => v.available > 0), variants: vs, seo: productSeo(cx, p),
-    ...(detail ? { description: pick(p.descriptionTr, p.descriptionEn), images: p.images, seoTitle: p.seoTitle, seoDescription: p.seoDescription, taxRate: p.taxRate } : {}),
+    ...(detail ? { description: pick(p.descriptionTr, p.descriptionEn), images: p.images, seoTitle: p.seoTitle, seoDescription: p.seoDescription, taxRate: p.taxRate }
+      // lists: enough photos to swipe through on a product card
+      : { images: p.images.slice(0, CARD_PHOTOS).map((i) => ({ url: i.url, alt: i.alt })) }),
   };
 }
 

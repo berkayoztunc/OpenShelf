@@ -179,7 +179,7 @@ Kargo ücreti ve ücretsiz kargo eşiği kanal fiyatından bağımsızdır; **Ma
 
 ## Ürün görselleri
 
-**Görseller** kartından ürününüze en fazla 30 fotoğraf ekleyebilirsiniz. Birinci görsel ürünün kapak fotoğrafıdır; vitrinde ve sosyal medya paylaşımında ilk o görünür.
+**Görseller** kartından ürününüze en fazla 30 fotoğraf ekleyebilirsiniz. Birinci görsel ürünün kapak fotoğrafıdır; vitrinde ve sosyal medya paylaşımında ilk o görünür. Ürün listelerinde müşteri ilk 6 fotoğrafı kartın üzerinde parmağıyla kaydırarak görebilir.
 
 ### Görsel ekleme
 

@@ -6,7 +6,10 @@ import { useI18n } from "../i18n";
 import { CheckIcon, PlusIcon } from "../lib/Icons";
 import { lowestPrice, totalAvailable } from "../lib/seo";
 import { track } from "../tracking";
+import { cardImage } from "../lib/cardImage";
+import { useSwipe } from "../lib/useSwipe";
 import { useMoney } from "./Money";
+import { PhotoTrack } from "./PhotoTrack";
 import { ProductImage } from "./ProductImage";
 
 /** Best "was" price for the cheapest variant (or the summary), used for the sale badge + strike-through. */
@@ -24,7 +27,11 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
   const nav = useNavigate();
   const { addItem, setDrawerOpen, busy } = useCart();
   const [added, setAdded] = useState(false);
-  const [first, second] = product.images;
+  const photos = product.images; const second = photos[1];
+  const [shot, setShot] = useState(0);
+  // The next photo is always ready, so a swipe never lands on an empty tile.
+  const [loadTo, setLoadTo] = useState(1);
+  const swipe = useSwipe({ index: shot, count: photos.length, onIndex: (i) => { setShot(i); setLoadTo((n) => Math.max(n, i + 1)); } });
   const price = lowestPrice(product);
   const avail = totalAvailable(product);
   const soldOut = avail !== undefined && avail <= 0;
@@ -44,15 +51,22 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
 
   return (
     <article className="group relative">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-line ring-1 ring-ink/[.07] transition duration-300 group-hover:shadow-lift">
-        <Link to={href} tabIndex={-1} aria-hidden className="absolute inset-0 block">
-          <ProductImage src={first?.url} alt={first?.alt} title={product.title} eager={priority}
-            className={`absolute inset-0 size-full object-cover transition duration-700 ease-out group-hover:scale-105 ${second ? "group-hover:opacity-0" : ""} ${soldOut ? "opacity-60 grayscale-[.4]" : ""}`} />
-          {second && (
-            <img src={second.url} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = "none"; }}
-              className="absolute inset-0 size-full scale-105 object-cover opacity-0 transition duration-700 ease-out group-hover:scale-100 group-hover:opacity-100" />
-          )}
+      <div {...swipe} className="group/swipe relative aspect-[4/5] touch-pan-y select-none overflow-hidden rounded-2xl bg-line ring-1 ring-ink/[.07] transition duration-300 group-hover:shadow-lift">
+        <Link to={href} tabIndex={-1} aria-hidden draggable={false} className="absolute inset-0 block">
+          <PhotoTrack index={shot} count={Math.max(1, photos.length)} loadTo={loadTo} render={(i) => (<>
+            <ProductImage src={photos[i] && cardImage(photos[i].url)} fallbackSrc={photos[i]?.url} alt={photos[i]?.alt} title={product.title} eager={priority && i === 0}
+              className={`absolute inset-0 size-full object-cover ${soldOut ? "opacity-60 grayscale-[.4]" : ""}`} />
+            {i === 0 && shot === 0 && second && (
+              <img src={cardImage(second.url)} alt="" loading="lazy" decoding="async" draggable={false} onError={(e) => { e.currentTarget.style.display = "none"; }}
+                className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100 group-data-[dragging]/swipe:opacity-0" />
+            )}
+          </>)} />
         </Link>
+        {photos.length > 1 && (
+          <span aria-hidden data-testid="photo-dots" className="pointer-events-none absolute bottom-3 left-3 z-10 flex gap-1 rounded-full bg-black/35 px-2 py-1.5 backdrop-blur-sm">
+            {photos.map((_, i) => <span key={i} className={`h-1 rounded-full transition-all duration-300 ${i === shot ? "w-3 bg-white" : "w-1 bg-white/60"}`} />)}
+          </span>
+        )}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
           {soldOut && <span className="rounded-full bg-ink px-3 py-1 text-xs font-medium text-canvas">{t("product.soldOut")}</span>}
           {!soldOut && sale && <span className="rounded-full bg-accent-500 px-2.5 py-1 text-xs font-bold text-stone-900 shadow-sm">−{sale.pct}%</span>}
@@ -68,7 +82,7 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
       </div>
       <div className="mt-3.5 px-0.5">
         {product.category && <p className="text-xs font-medium uppercase tracking-wider text-muted">{product.category.name}</p>}
-        <h3 className="mt-0.5 text-[15px] font-medium leading-snug"><Link to={href} className="after:absolute after:inset-x-0 after:top-0 after:aspect-[4/5] after:content-[''] hover:text-brand-ink">{product.title}</Link></h3>
+        <h3 className="mt-0.5 text-[15px] font-medium leading-snug"><Link to={href} className="hover:text-brand-ink">{product.title}</Link></h3>
         {price !== undefined && (
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-sm">
             {multi && <span className="text-muted">{t("product.from")}</span>}

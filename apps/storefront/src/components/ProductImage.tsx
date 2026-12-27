@@ -22,21 +22,24 @@ export function Placeholder({ title, className = "" }: { title: string; classNam
 }
 
 /** Image that fades in once loaded, shows a shimmer meanwhile and falls back to the placeholder on error / missing url. */
-export function ProductImage({ src, alt, title, className = "", eager = false, fetchPriority, width, height }: { width?: number; height?: number; src?: string | null; alt?: string | null; title: string; className?: string; eager?: boolean; fetchPriority?: "high" | "auto" }) {
+export function ProductImage({ src, alt, title, className = "", eager = false, fetchPriority, width, height, fallbackSrc }: { /** tried once when src fails to load */ fallbackSrc?: string; width?: number; height?: number; src?: string | null; alt?: string | null; title: string; className?: string; eager?: boolean; fetchPriority?: "high" | "auto" }) {
   const [state, setState] = useState<"loading" | "ok" | "error">(src ? "loading" : "error");
+  const [failed, setFailed] = useState<string>();
   const ref = useRef<HTMLImageElement>(null);
+  const shown = failed === src && fallbackSrc ? fallbackSrc : src;
+  const onFail = () => { if (src && fallbackSrc && fallbackSrc !== src && failed !== src) setFailed(src); else setState("error"); };
   useEffect(() => { setState(src ? "loading" : "error"); }, [src]);
   // Covers images that finished (or failed) before hydration attached handlers.
   useEffect(() => {
     const el = ref.current;
-    if (el?.complete) setState(el.naturalWidth > 0 ? "ok" : "error");
+    if (el?.complete) { if (el.naturalWidth > 0) setState("ok"); else onFail(); }
   }, [src]);
   if (state === "error" || !src) return <Placeholder title={alt || title} className={className} />;
   return (
     <>
       {state === "loading" && <span className="skeleton absolute inset-0 rounded-none" aria-hidden />}
-      <img ref={ref} src={src} alt={alt || title} width={width} height={height} loading={eager ? "eager" : "lazy"} decoding={eager ? "sync" : "async"} {...(fetchPriority ? ({ fetchpriority: fetchPriority } as object) : {})} /* React 18 only knows the lowercase attribute */
-        onLoad={() => setState("ok")} onError={() => setState("error")}
+      <img ref={ref} src={shown ?? undefined} draggable={false} alt={alt || title} width={width} height={height} loading={eager ? "eager" : "lazy"} decoding={eager ? "sync" : "async"} {...(fetchPriority ? ({ fetchpriority: fetchPriority } as object) : {})} /* React 18 only knows the lowercase attribute */
+        onLoad={() => setState("ok")} onError={onFail}
         className={`${className} transition-opacity duration-500 ${state === "ok" ? "opacity-100" : "opacity-0"}`} />
     </>
   );

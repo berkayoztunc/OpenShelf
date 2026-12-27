@@ -15,6 +15,7 @@ import { ChevronIcon, LockIcon } from "../lib/Icons";
 import { Turnstile, turnstileEnabled } from "../components/Turnstile";
 import { useI18n } from "../i18n";
 import { useHead } from "../lib/head";
+import { readCheckout, saveCheckout } from "../lib/savedCheckout";
 import { pageTitle } from "../lib/seo";
 import { legalTitle, useConfig } from "../store/ConfigContext";
 import { getAttribution, getConsent, track } from "../tracking";
@@ -37,7 +38,6 @@ export function addressProblems(a: Address): (keyof Address)[] {
   }
   return bad;
 }
-const emptyAddr = (): Address => ({ fullName: "", phone: "", line1: "", line2: "", city: "", district: "", postalCode: "", country: "TR" });
 
 function AddressFields({ prefix, value, onChange, errors }: { prefix: string; value: Address; onChange: (a: Address) => void; errors: Set<string> }) {
   const { t } = useI18n();
@@ -73,7 +73,7 @@ function AddressFields({ prefix, value, onChange, errors }: { prefix: string; va
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {f("fullName", t("checkout.fullName"), { required: true, auto: `${p} name`, span: true })}
-      {/* No country field: the store ships within Turkey only, country is always TR (emptyAddr). A visible field only let
+      {/* No country field: the store ships within Turkey only, country is always TR (savedCheckout.ts). A visible field only let
           browser autofill write "Türkiye" into it, which the API rejected. */}
       {f("phone", t("checkout.phone"), { required: true, auto: "tel", type: "tel", span: true })}
       {turkey ? pick("city", t("checkout.city"), TR_CITIES, `${p} address-level1`) : f("city", t("checkout.city"), { required: true, auto: `${p} address-level1` })}
@@ -97,10 +97,11 @@ export default function Checkout() {
   const { config } = useConfig();
   const money = useMoney();
   const { cart, totals, currency } = useCart();
-  const [email, setEmail] = useState("");
-  const [ship, setShip] = useState<Address>(emptyAddr);
-  const [bill, setBill] = useState<Address>(emptyAddr);
-  const [same, setSame] = useState(true);
+  const [saved] = useState(readCheckout); // details from the last order attempt in this browser
+  const [email, setEmail] = useState(saved.email);
+  const [ship, setShip] = useState<Address>(saved.ship);
+  const [bill, setBill] = useState<Address>(saved.bill);
+  const [same, setSame] = useState(saved.same);
   const [terms, setTerms] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [errors, setErrors] = useState<Set<string>>(new Set());
@@ -150,6 +151,7 @@ export default function Checkout() {
     ev.preventDefault(); setError(null);
     if (!validate() || !cart) { document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(); return; }
     setSubmitting(true);
+    saveCheckout({ email: email.trim(), ship, bill, same });
     track("add_payment_info", { currency, value: totals.total / 100, items: trackItems }, { dedupeKey: cart.id });
     const c = getConsent();
     try {
