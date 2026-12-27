@@ -149,7 +149,7 @@ describe("trendyol.reconcile_orders", () => {
     expect(mapPackage({ ...pkg(9), cargoTrackingLink: "javascript:alert(1)" }).cargo?.trackingLink).toBeUndefined();
   });
   it("mapPackage ignores Trendyol's literal \"merchantSku\" placeholder and falls back to the barcode", () => {
-    const sku = (l: any) => mapPackage(pkg(9, "Created", [{ quantity: 1, price: 10, ...l }])).lines[0].sku;
+    const sku = (l: any) => mapPackage(pkg(9, "Created", [{ quantity: 1, price: 10, ...l }])).lines[0]!.sku;
     expect(sku({ merchantSku: "merchantSku", barcode: "BC1" })).toBe("BC1");
     expect(sku({ merchantSku: "", stockCode: "", barcode: "BC2" })).toBe("BC2");
     expect(sku({ merchantSku: "merchantSku", stockCode: "ST1", barcode: "BC3" })).toBe("ST1");

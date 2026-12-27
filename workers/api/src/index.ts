@@ -150,6 +150,7 @@ app.onError((err, c) => {
  *   15 min  Trendyol order import (marketplace sales take stock)       — the Trendyol webhook only queues it, it runs in the next tick
  *   15 min  Trendyol stock push sweep (catches any drift)
  *   15 min  job queue: e-mails/SMS, labels, tracking, marketplace pushes …
+ *   hourly  Trendyol stock check (reads the quantities Trendyol really shows; differences on Trendyol > Overview)
  *   hourly  housekeeping; Trendyol followed-product refresh, listing approval check, unanswered-question reminder; Geliver tracking
  *   6-hourly  Trendyol missing-product scan (dry-run import; result on the dashboard)
  * Jobs started by an operator in the admin panel do not wait for the tick (see the admin router).
@@ -175,6 +176,8 @@ export async function runScheduled(env: Env, now = new Date()) {
         await enqueueQuestionScan(db, now);
         // Listings waiting for a product to be created/approved on Trendyol are re-checked hourly (then stock starts flowing).
         await enqueueJob(db, { kind: "trendyol.verify_listings", payload: {}, dedupeKey: `trendyol.verify_listings:cron:${h}` }, now);
+        // The sweep above only knows what we last sent; this compares with the quantities Trendyol really has.
+        await enqueueJob(db, { kind: "trendyol.stock_check", payload: {}, dedupeKey: `trendyol.stock_check:cron:${h}` }, now);
         // Products whose content or price follows Trendyol are refreshed hourly.
         if (await hasFollowedProducts(db)) await enqueueJob(db, { kind: "trendyol.pull_products", payload: {}, dedupeKey: `trendyol.pull_products:cron:${h}:first` }, now);
         // Every 6 hours: dry-run scan of the whole Trendyol catalog; products missing on the website show up on the dashboard.

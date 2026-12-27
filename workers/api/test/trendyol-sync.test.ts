@@ -30,7 +30,7 @@ beforeAll(async () => {
 });
 // the DB is shared with other suites (the import suite expects the mock barcodes to be unknown): remove everything this file created
 afterAll(async () => {
-  await env.DB.exec(`DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE external_order_id LIKE 'SYNC-ORD-%'); DELETE FROM orders WHERE external_order_id LIKE 'SYNC-ORD-%'; DELETE FROM product_mappings WHERE variant_id LIKE 'sync-v%'; DELETE FROM channel_listings WHERE variant_id LIKE 'sync-v%'; DELETE FROM channel_prices WHERE variant_id LIKE 'sync-v%'; DELETE FROM inventory_movements WHERE variant_id LIKE 'sync-v%'; DELETE FROM inventory WHERE variant_id LIKE 'sync-v%'; DELETE FROM product_images WHERE product_id LIKE 'sync-p%'; DELETE FROM channel_product_settings WHERE product_id LIKE 'sync-p%'; DELETE FROM product_variants WHERE id LIKE 'sync-v%'; DELETE FROM products WHERE id IN ('sync-p1','sync-p2'); DELETE FROM outbox_jobs;`);
+  await env.DB.exec(`DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE external_order_id LIKE 'SYNC-ORD-%'); DELETE FROM orders WHERE external_order_id LIKE 'SYNC-ORD-%'; DELETE FROM product_mappings WHERE variant_id LIKE 'sync-v%'; DELETE FROM channel_listings WHERE variant_id LIKE 'sync-v%'; DELETE FROM channel_prices WHERE variant_id LIKE 'sync-v%'; DELETE FROM inventory_movements WHERE variant_id LIKE 'sync-v%'; DELETE FROM inventory WHERE variant_id LIKE 'sync-v%'; DELETE FROM product_images WHERE product_id LIKE 'sync-p%'; DELETE FROM channel_product_settings WHERE product_id LIKE 'sync-p%'; DELETE FROM product_variants WHERE id LIKE 'sync-v%'; DELETE FROM products WHERE id IN ('sync-p1','sync-p2'); DELETE FROM sync_cursors WHERE key = 'trendyol:stock:check'; DELETE FROM outbox_jobs;`);
   await setMock(false);
 });
 const clearOutbox = () => env.DB.exec("DELETE FROM outbox_jobs");
@@ -151,5 +151,24 @@ describe("Trendyol sync control", () => {
     expect((await admin(owner, "/trendyol/sync", "PUT", { productIds: [P] })).status).toBe(400);
     expect((await admin(owner, "/trendyol/sync", "PUT", { productIds: ["nope"], enabled: true })).status).toBe(404);
     expect((await admin(owner, "/trendyol/sync/nope")).status).toBe(404);
+  });
+
+  it("stock check: reads the real quantities, health lists the difference until the listing is pushed", async () => {
+    expect((await admin(staff, "/trendyol/sync/stock-check", "POST", {})).status).toBe(403);
+    await clearOutbox();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO channel_listings (variant_id, channel, enabled, last_synced_at) VALUES (?1, 'trendyol', 1, unixepoch() - 7200) ON CONFLICT(variant_id, channel) DO UPDATE SET enabled = 1, last_synced_at = unixepoch() - 7200").bind(V1),
+      env.DB.prepare("INSERT OR IGNORE INTO product_mappings (id, variant_id, provider, external_barcode) VALUES ('sync-m1', ?1, 'trendyol', 'MOCKTY-1-S')").bind(V1),
+      env.DB.prepare("UPDATE inventory SET total = 9, reserved = 0, safety_stock = 0 WHERE variant_id = ?1").bind(V1),
+    ]);
+    expect((await admin(owner, "/trendyol/sync/stock-check", "POST", {})).status).toBe(202);
+    await runOutbox(env as never);
+    const h = await j<any>(await admin(owner, "/trendyol/health"));
+    expect(h.stockCheck).toMatchObject({ autoFix: false });
+    expect(h.stockCheck.items.find((i: any) => i.variantId === V1)).toMatchObject({ productId: P, local: 9, remote: 12 });
+    expect(h.stock.drift).toBe(h.stockCheck.items.length);
+    expect((await one<{ n: number }>("SELECT COUNT(*) AS n FROM outbox_jobs WHERE kind = 'trendyol.stock_push'"))!.n).toBe(0);
+    await env.DB.prepare("UPDATE channel_listings SET last_synced_at = unixepoch() + 5 WHERE variant_id = ?1").bind(V1).run();
+    expect((await j<any>(await admin(owner, "/trendyol/health"))).stockCheck.items.some((i: any) => i.variantId === V1)).toBe(false);
   });
 });

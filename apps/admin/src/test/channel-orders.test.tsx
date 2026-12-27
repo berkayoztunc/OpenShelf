@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import OrderDetail from "../pages/OrderDetail";
 import { LabelDoc } from "../pages/print/docs";
 import type { RawOrder } from "../lib/rawOrder";
@@ -44,6 +45,21 @@ describe("channel-managed orders (Trendyol)", () => {
     renderRoutes({ "/": <Overview /> }, "/");
     expect(await screen.findByTestId("tdy-overview")).toHaveTextContent("12");
     expect(screen.getByText("lines without variant mapping")).toBeInTheDocument();
+  });
+
+  it("overview lists real stock differences and settles one only after a confirmation", async () => {
+    const m = mockApi({
+      "GET /api/admin/trendyol/health": () => ({ orders: { total: 0, last7d: 0, lastAt: null, withoutCargo: 0, unmappedLines: 0 }, reconcile: { lastRunAt: null }, stock: { listings: 1, errors: 0, drift: 1, lastPushAt: null, truth: "local" }, import: null, errors: [],
+        stockCheck: { at: "2026-12-27T10:00:00Z", checked: 78, autoFix: false, items: [{ variantId: "v1", productId: "p1", sku: "S1", name: "Vazo", local: 10, remote: 14, since: "2026-12-27T09:00:00Z" }] } }),
+      "POST /api/admin/trendyol/sync/push": () => ({ queued: true }),
+    });
+    renderRoutes({ "/": <Overview /> }, "/");
+    const r = await screen.findByTestId("tdy-stock-diff");
+    expect(r).toHaveTextContent("10"); expect(r).toHaveTextContent("14");
+    await userEvent.click(within(r).getAllByRole("button")[0]!);
+    expect(m.post).not.toHaveBeenCalled();
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^(Confirm|Onayla)$/ }));
+    await waitFor(() => expect(m.post).toHaveBeenCalledWith("/api/admin/trendyol/sync/push", { productIds: ["p1"] }));
   });
 
   it("Trendyol tab lists mirrored orders with link to the local order", async () => {

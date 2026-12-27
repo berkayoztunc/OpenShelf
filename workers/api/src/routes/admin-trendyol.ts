@@ -6,7 +6,7 @@ import {
   TrendyolCallBody, type MockHandler, type TrendyolCallResult, type TrendyolCatalogResponse, type TrendyolEnv, type TrendyolOperation,
 } from "@openshelf/shared";
 import {
-  ConsoleError, MAX_BODY_BYTES, MAX_RESPONSE_BYTES, TRENDYOL_MOCKS, TRENDYOL_OPERATIONS, loadImportStatus, loadMissingReport, enqueueImport, importRunning, opAvailableOn, runCall, stockDriftReport, ORDERS_CURSOR_KEY, htmlToText, looksLikeHtml,
+  ConsoleError, MAX_BODY_BYTES, MAX_RESPONSE_BYTES, TRENDYOL_MOCKS, TRENDYOL_OPERATIONS, loadImportStatus, loadMissingReport, enqueueImport, importRunning, opAvailableOn, runCall, loadStockCheck, stockDriftReport, ORDERS_CURSOR_KEY, htmlToText, looksLikeHtml,
 } from "@openshelf/integration-trendyol";
 import { z } from "zod";
 import type { AppEnv } from "../env";
@@ -264,7 +264,13 @@ adminTrendyol.get("/trendyol/health", async (c) => {
       (SELECT COUNT(*) FROM product_mappings WHERE provider = 'trendyol') AS mapped,
       (SELECT COUNT(*) FROM channel_listings WHERE channel = 'trendyol' AND last_error = 'pending_approval') AS pending,
       (SELECT COUNT(*) FROM (SELECT external_barcode FROM product_mappings WHERE provider = 'trendyol' AND external_barcode IS NOT NULL GROUP BY external_barcode HAVING COUNT(*) > 1)) AS dupBarcodes`);
-  const drift = await stockDriftReport(db).catch(() => []);
+  const check = await loadStockCheck(db);
+  const pushed = check?.items.length ? new Map((await db.select({ id: channelListings.variantId, at: channelListings.lastSyncedAt }).from(channelListings)
+    .where(and(eq(channelListings.channel, "trendyol"), eq(channelListings.enabled, true)))).map((l) => [l.id, l.at?.getTime() ?? 0])) : new Map<string, number>();
+  // corrected since the check (pushed, pulled or sold), or no longer synced: not a known difference any more
+  const items = (check?.items ?? []).filter((i) => pushed.has(i.variantId) && pushed.get(i.variantId)! < new Date(check!.at).getTime());
+  const drift = check ? items : await stockDriftReport(db).catch(() => []);
+  const [cfg] = await db.select({ c: integrationConfigs.configPublic }).from(integrationConfigs).where(eq(integrationConfigs.provider, "trendyol")).limit(1);
   const events = await db.select().from(integrationEvents).where(and(eq(integrationEvents.provider, "trendyol"), sql`${integrationEvents.level} IN ('warn','error')`)).orderBy(desc(integrationEvents.id)).limit(5);
   const sec = (v: number | null | undefined) => (v ? new Date(v * 1000).toISOString() : null);
   return c.json({
@@ -272,6 +278,7 @@ adminTrendyol.get("/trendyol/health", async (c) => {
     reconcile: { lastRunAt: cur?.updatedAt ? new Date(cur.updatedAt).toISOString() : null },
     mapping: { variants: map?.variants ?? 0, mapped: map?.mapped ?? 0, unmapped: Math.max(0, (map?.variants ?? 0) - (map?.mapped ?? 0)), awaitingApproval: map?.pending ?? 0, duplicateBarcodes: map?.dupBarcodes ?? 0 },
     stock: { listings: lst?.enabled ?? 0, errors: lst?.errors ?? 0, drift: drift.length, lastPushAt: sec(lst?.lastPush), truth: "local" },
+    stockCheck: { at: check?.at ?? null, checked: check?.checked ?? 0, autoFix: (cfg?.c as { autoFixStock?: unknown } | undefined)?.autoFixStock === true, items },
     import: await loadImportStatus(db),
     errors: events.map((e) => ({ id: e.id, level: e.level, message: e.message, at: e.at ? new Date(e.at as unknown as number).toISOString() : null })),
   });

@@ -70,6 +70,10 @@ Anahtarı ilk kez açtığınızda varyantlar [barkodlarıyla](term:barcode) Tre
 > [!WARNING]
 > **Stoku Trendyol'dan al** buradaki satılabilir stoğu Trendyol'daki adetle **değiştirir**. Yalnızca sayılar birbirinden koptuğunda, tek seferlik düzeltme olarak kullanın. Değişiklik [stok defterine](term:ledger) yazılır.
 
+**Stok kontrolü.** Saatte bir Trendyol'un gerçekte gösterdiği adetler okunur ve buradaki stokla karşılaştırılır. Böylece Trendyol satıcı panelinden ya da başka bir programdan değiştirilen stok da fark edilir. Farklar **Genel bakış** sekmesindeki **Trendyol stok kontrolü** kartında listelenir; her satırda **Buradaki stoku Trendyol'a yaz** ya da **Trendyol'daki stoku al** ile hangi sayının geçerli olacağını siz seçersiniz. **Şimdi kontrol et** saati beklemeden karşılaştırır.
+
+Otomatik düzeltme başlangıçta kapalıdır. **Entegrasyonlar → Trendyol → Stok farklarını otomatik düzelt** açılırsa, iki kontrol boyunca süren farkta buradaki stok Trendyol'a yazılır. Açmadan önce listedeki farkları düzeltin; yoksa buradaki sayı doğru kabul edilir.
+
 **Ürün Trendyol'da yoksa.** Senkron yalnızca Trendyol'da **zaten var olan** ürünün stok ve fiyatını günceller; yeni ilan açmaz. Anahtarı açtığınızda barkodlar Trendyol'da aranır:
 
 * *Trendyol'da yok*: ürün Trendyol kataloğunuzda bulunamadı. Ürün kartındaki **Trendyol'da oluştur** düğmesi [ürün oluşturma sihirbazını](#urun-olusturma-sihirbazi) bu ürünle açar.

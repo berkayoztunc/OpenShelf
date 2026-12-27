@@ -243,6 +243,14 @@ adminTrendyolSync.post("/trendyol/sync/push", async (c) => {
   return c.json({ queued: true, variants: vids.length }, 202);
 });
 
+/** Compare the stock here with the quantities Trendyol really shows, now (also runs hourly). The result is in GET /trendyol/health. */
+adminTrendyolSync.post("/trendyol/sync/stock-check", async (c) => {
+  await requireTrendyol(c);
+  await enqueueJob(c.get("db"), { kind: "trendyol.stock_check", payload: {}, dedupeKey: `trendyol.stock_check:manual:${crypto.randomUUID()}` });
+  await audit(c, "trendyol.stock_check", "trendyol", "stock");
+  return c.json({ queued: true }, 202);
+});
+
 /** Pull from Trendyol now: content/price for products that follow Trendyol; with `stock: true` ALSO overwrites local stock (one-off). */
 adminTrendyolSync.post("/trendyol/sync/pull", async (c) => {
   const b = await body(c, IdsBody.extend({ stock: z.boolean().optional() })); const db = c.get("db");

@@ -128,6 +128,8 @@ export interface MarketplaceProduct {
 export interface MarketplaceCategory { externalId: string; parentId: string | null; name: string }
 export interface MarketplaceListingState { state: "approved" | "pending"; externalId?: string }
 export interface MarketplaceProvider extends OpenShelfIntegration {
+  /** Setting: may the stock check overwrite the marketplace's quantity with the local one? */
+  readonly autoFixStock?: boolean;
   /** Whole category tree, flattened (parents may appear after children). */
   fetchCategories?(): Promise<MarketplaceCategory[]>;
   /** Pages through the seller's catalog (approved products). Cursor is opaque. */

@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ClipboardList, CornerDownLeft, FileCode2, FilePlus2, Mail, Megaphone, Package, PackagePlus, Search, Trash2, User } from "lucide-react";
+import { ArrowRight, Boxes, ClipboardList, CornerDownLeft, FileCode2, FilePlus2, Mail, Megaphone, Package, PackagePlus, Search, Trash2, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { api, qs } from "../lib/api";
 import { useSettings } from "../lib/settings";
@@ -36,6 +36,7 @@ const ACTIONS: { key: MessageKey; to: string; icon: LucideIcon }[] = [
   { key: "search.action.newInvoice", to: "/invoices/new", icon: FilePlus2 },
   { key: "search.action.newCampaign", to: "/campaigns/new", icon: Megaphone },
   { key: "search.action.newXmlFeed", to: "/xml-feeds/new", icon: FileCode2 },
+  { key: "search.action.stockCheck", to: "/trendyol", icon: Boxes },
   { key: "search.action.composeEmail", to: "/emails/compose", icon: Mail },
   { key: "search.action.cleanupOrders", to: "/orders?tab=closed", icon: Trash2 },
 ];

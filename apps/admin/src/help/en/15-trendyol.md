@@ -70,6 +70,10 @@ The first time you turn the switch on, variants are linked to Trendyol by their 
 > [!WARNING]
 > **Take stock from Trendyol** **replaces** the sellable stock here with Trendyol's quantity. Use it only as a one-off correction when the numbers have drifted apart. The change is written to the [stock ledger](term:ledger).
 
+**Stock check.** Every hour the quantities Trendyol really shows are read and compared with the stock here, so a quantity changed in Trendyol's seller panel or by another program is noticed too. Differences are listed on the **Trendyol stock check** card of the **Overview** tab; on each row you decide which number wins with **Write the stock here to Trendyol** or **Take Trendyol's stock**. **Check now** compares without waiting for the hour.
+
+Automatic correction is off at first. When **Integrations → Trendyol → Correct stock differences automatically** is on, a difference that lasts for two checks is overwritten on Trendyol with the stock here. Settle the listed differences before turning it on; otherwise the number here is taken as correct.
+
 **When the product is not on Trendyol.** Sync only updates the stock and price of a product that **already exists** on Trendyol; it does not open a new listing. When you turn the switch on, the barcodes are looked up on Trendyol:
 
 * *Not on Trendyol*: the product was not found in your Trendyol catalog. The **Create on Trendyol** button on the product card opens the [create-product wizard](#urun-olusturma-sihirbazi) with this product.

@@ -20,6 +20,8 @@ export const trendyolConfigSchema = z.object({
     environment: z.enum(["production", "stage"]).default("production"),
     /** Legacy field: OpenShelf is ALWAYS the source of truth now. Old stored values are accepted and ignored. */
     sourceOfTruth: z.any().optional().transform(() => "local" as const),
+    /** Hourly stock check: also write the stock here to Trendyol when the two differ. Off = only report the difference. */
+    autoFixStock: z.boolean().default(false),
   }),
   secrets: z.object({
     apiKey: z.string().min(4), apiSecret: z.string().min(4),
@@ -40,6 +42,7 @@ export const manifest: IntegrationManifest = {
       options: [{ value: "production", label: "Production" }, { value: "stage", label: "Stage (test)" }],
       help: "Default production. Stage needs Trendyol-side IP whitelisting (503 = not whitelisted) and uses DIFFERENT API credentials than production.",
     },
+    { key: "autoFixStock", label: "Correct stock differences automatically", type: "boolean", help: "Every hour the stock on Trendyol is compared with the stock here. On: a lasting difference is overwritten with the stock here. Off: it is only listed under Trendyol > Overview." },
   ],
   secretFields: [
     { key: "apiKey", label: "API key", secret: true, required: true, type: "password" },
@@ -162,6 +165,7 @@ export class TrendyolProvider implements MarketplaceProvider {
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
   async validateConfig(): Promise<void> {}
+  get autoFixStock() { return this.creds.config.autoFixStock; }
 
   private async call(method: string, path: string, body?: unknown): Promise<any> {
     const url = hostFor(this.env) + path;

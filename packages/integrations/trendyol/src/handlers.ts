@@ -39,28 +39,31 @@ export const PENDING_APPROVAL = "pending_approval";
 const isMarker = (e: unknown) => e === NOT_LISTED || e === PENDING_APPROVAL;
 
 /** Builds push rows (and drift view) for variants. variantIds undefined = all enabled trendyol listings. */
-async function loadStockRows(db: any, variantIds?: string[]) {
+export async function loadStockRows(db: any, variantIds?: string[]) {
   const listings: any[] = await db.select().from(channelListings).where(
     variantIds ? and(eq(channelListings.channel, CHANNEL), eq(channelListings.enabled, true), inArray(channelListings.variantId, variantIds))
       : and(eq(channelListings.channel, CHANNEL), eq(channelListings.enabled, true)));
   listings.splice(0, listings.length, ...listings.filter((l) => !isMarker(l.lastError)));
   const ids = listings.map((l) => l.variantId as string);
   if (!ids.length) return [];
-  const [inv, prices, variants, maps] = (await Promise.all([
-    db.select().from(inventory).where(inArray(inventory.variantId, ids)),
-    db.select().from(channelPrices).where(and(eq(channelPrices.channel, CHANNEL), inArray(channelPrices.variantId, ids))),
-    db.select().from(productVariants).where(inArray(productVariants.id, ids)),
-    db.select().from(productMappings).where(and(eq(productMappings.provider, CHANNEL), inArray(productMappings.variantId, ids))),
-  ])) as [any[], any[], any[], any[]];
+  const load = async (q: (part: string[]) => Promise<any[]>) => (await Promise.all(chunks(ids, CHUNK).map(q))).flat();
+  const [inv, prices, variants, maps] = await Promise.all([
+    load((c) => db.select().from(inventory).where(inArray(inventory.variantId, c))),
+    load((c) => db.select().from(channelPrices).where(and(eq(channelPrices.channel, CHANNEL), inArray(channelPrices.variantId, c)))),
+    load((c) => db.select().from(productVariants).where(inArray(productVariants.id, c))),
+    load((c) => db.select().from(productMappings).where(and(eq(productMappings.provider, CHANNEL), inArray(productMappings.variantId, c)))),
+  ]);
   const by = <T extends Record<string, any>>(rows: T[], k: string) => new Map(rows.map((r) => [r[k], r]));
   const iM = by(inv, "variantId"), pM = by(prices, "variantId"), vM = by(variants, "id"), mM = by(maps, "variantId");
   // price follows Trendyol for these products: never push our copy back
   const remotePriced = new Set<string>();
   const pids = uniq(variants.map((v) => v.productId as string));
+  const names = new Map<string, string>();
   for (const c of chunks(pids, CHUNK)) {
     for (const r of await db.select().from(channelProductSettings).where(and(eq(channelProductSettings.channel, CHANNEL), inArray(channelProductSettings.productId, c)))) {
       if (r.priceSource === "remote") remotePriced.add(r.productId);
     }
+    for (const p of await db.select({ id: products.id, name: products.nameTr }).from(products).where(inArray(products.id, c))) names.set(p.id, p.name);
   }
   return listings.map((l) => {
     const i: any = iM.get(l.variantId), v: any = vM.get(l.variantId), m: any = mM.get(l.variantId), pr: any = pM.get(l.variantId);
@@ -71,6 +74,7 @@ async function loadStockRows(db: any, variantIds?: string[]) {
       barcode: (m?.externalBarcode ?? v?.barcode ?? undefined) as string | undefined,
       available, price: priceMinor != null ? priceMinor / 100 : undefined, priceMinor,
       lastSyncedStock: (l.lastSyncedStock ?? null) as number | null, lastSyncedPrice: (l.lastSyncedPrice ?? null) as number | null,
+      productId: v?.productId as string | undefined, name: [names.get(v?.productId) ?? "", v?.title].filter(Boolean).join(" - "), lastSyncedAt: (l.lastSyncedAt ?? null) as Date | null,
     };
   });
 }

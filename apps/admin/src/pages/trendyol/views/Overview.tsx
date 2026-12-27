@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Boxes, PackageX, ShoppingBag, Unlink } from "lucide-react";
 import { Badge, Card } from "../../../components/ui";
 import { KV, Stat, TyErrorBox, TableSkeleton } from "../../../components/trendyol/views/shared";
+import { StockCheckCard, type StockCheck } from "../../../components/trendyol/StockCheckCard";
 import { api } from "../../../lib/api";
 import { dateTime } from "../../../lib/format";
 import { useT } from "../../../i18n";
@@ -11,6 +12,7 @@ interface Health {
   orders: { total: number; last7d: number; lastAt: string | null; withoutCargo: number; unmappedLines: number };
   reconcile: { lastRunAt: string | null };
   stock: { listings: number; errors: number; drift: number; lastPushAt: string | null; truth: "local" };
+  stockCheck?: StockCheck;
   import: { state: string; dryRun: boolean; finishedAt?: string; error?: string } | null;
   errors: { id: number; level: string; message: string; at: string | null }[];
 }
@@ -48,6 +50,7 @@ export default function Overview() {
           <Link className="inline-flex items-center gap-1 font-medium text-brand-ink hover:underline" to="/trendyol/explorer">{t("trendyol.overview.goExplorer")}<ArrowUpRight size={14} /></Link>
         </div>
       </Card>
+      {h.stockCheck && <StockCheckCard check={h.stockCheck} refreshKey={HEALTH_KEY} />}
       <Card title={t("trendyol.overview.errors")}>
         {h.errors.length === 0 ? <p className="text-sm text-muted">{t("trendyol.overview.noErrors")}</p> : (
           <ul className="space-y-2 text-sm">{h.errors.map((e) => <li key={e.id} className="flex flex-wrap items-baseline gap-2"><Badge tone={e.level === "error" ? "danger" : "warning"}>{e.level}</Badge><span className="min-w-0 flex-1 break-words">{e.message}</span><span className="text-xs text-muted">{e.at ? dateTime(e.at) : ""}</span></li>)}</ul>

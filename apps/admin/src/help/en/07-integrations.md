@@ -179,6 +179,7 @@ The states of background jobs ([outbox](term:outbox)): **Pending**, **Running**,
 | Field | What to enter |
 |---|---|
 | **Supplier (Seller) ID** | The seller ID (digits) |
+| **Correct stock differences automatically** | Off at first. Overwrites differences that remain in the hourly [stock check](/help/trendyol#senkron-kontrolu) with the stock here |
 | **API key** (secret) | The Trendyol API key |
 | **API secret** (secret) | The Trendyol API secret |
 | **Webhook username (Basic auth)** and **Webhook password** (secret, optional) | The basic authentication details you chose when registering the Trendyol webhook |

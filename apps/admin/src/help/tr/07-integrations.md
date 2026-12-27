@@ -179,6 +179,7 @@ Arka plan işlerinin ([outbox](term:outbox)) durumları: **Sırada**, **Çalış
 | Alan | Ne yazılır |
 |---|---|
 | **Satıcı (Cari) ID** | Satıcı kimliği (rakamlar) |
+| **Stok farklarını otomatik düzelt** | Başlangıçta kapalı. Saatlik [stok kontrolünde](/help/trendyol#senkron-kontrolu) kalan farkları buradaki stokla düzeltir |
 | **API anahtarı** (gizli) | Trendyol API anahtarı |
 | **API gizli anahtarı** (gizli) | Trendyol API gizli anahtarı |
 | **Webhook kullanıcı adı (Basic auth)** ve **Webhook parolası** (gizli, isteğe bağlı) | Trendyol webhook kaydı sırasında belirlediğiniz temel kimlik doğrulama bilgisi |
