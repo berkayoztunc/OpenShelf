@@ -141,10 +141,6 @@ function UserMenu({ onLogout }: { onLogout: () => void }) {
 
 const COLLAPSE_KEY = "os_admin_sidebar_collapsed";
 const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; } };
-/** Titled sidebar groups are unfolded by default; this remembers the ones the user folded (per browser). The current page's group is unfolded on navigation. */
-const CLOSED_GROUPS_KEY = "os_admin_nav_closed";
-const readClosedGroups = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CLOSED_GROUPS_KEY) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
-const saveClosedGroups = (ids: string[]) => { try { localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify(ids)); } catch { /* private mode */ } };
 /** Group id of the page at `pathname` (deep pages such as /orders/123 belong to /orders). */
 export const groupOf = (pathname: string) => NAV_GROUPS.find((g) => g.items.some((i) => i.to === "/" ? pathname === "/" : pathname === i.to || pathname.startsWith(i.to + "/")))?.id;
 
@@ -162,12 +158,13 @@ export function Layout() {
   const integrations = useIntegrations(admin?.role !== "staff");
   const badges = { integrations: unhealthyCount(integrations.data ?? [], !!settings.data?.system?.mockMode) };
 
-  const [closedGroups, setClosedGroups] = useState<string[]>(readClosedGroups);
-  const toggleGroup = (id: string) => setClosedGroups((cur) => { const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]; saveClosedGroups(next); return next; });
+  // Every group starts unfolded on each visit; folding one is only for the current session and is not remembered.
+  const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const toggleGroup = (id: string) => setClosedGroups((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   useEffect(() => setOpen(false), [loc.pathname]);
   useEffect(() => {
     const g = groupOf(loc.pathname);
-    if (g) setClosedGroups((cur) => { if (!cur.includes(g)) return cur; const next = cur.filter((x) => x !== g); saveClosedGroups(next); return next; });
+    if (g) setClosedGroups((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : cur));
   }, [loc.pathname]);
   useEffect(() => { if (settings.data?.branding) applyBrandTheme(settings.data.branding); }, [settings.data?.branding]);
 

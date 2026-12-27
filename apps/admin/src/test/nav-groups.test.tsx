@@ -74,8 +74,8 @@ describe("sidebar rendering", () => {
     const g = document.querySelector('[data-nav-group="channels"]') as HTMLElement;
     expect(within(g).getAllByRole("link")).toHaveLength(6);
   });
-  it("titled groups start unfolded, fold on click (remembered), and the current page's group unfolds again", async () => {
-    render(false, "/orders");
+  it("titled groups start unfolded, fold on click, and are all unfolded again on the next visit", async () => {
+    const view = render(false, "/orders");
     const group = (id: string) => document.querySelector(`[data-nav-group="${id}"]`) as HTMLElement;
     for (const id of ["sales", "catalog", "marketing", "store", "channels", "reports", "administration"]) expect(group(id).getAttribute("data-open"), id).toBe("true");
     const btn = within(group("catalog")).getByRole("button");
@@ -83,9 +83,13 @@ describe("sidebar rendering", () => {
     await userEvent.click(btn);
     expect(group("catalog").getAttribute("data-open")).toBe("false");
     expect(within(group("catalog")).queryByRole("link")).toBeNull();
-    expect(JSON.parse(localStorage.getItem("os_admin_nav_closed")!)).toEqual(["catalog"]);
     await userEvent.click(btn);
     expect(group("catalog").getAttribute("data-open")).toBe("true");
     expect(within(group("catalog")).getAllByRole("link")).toHaveLength(5);
+    await userEvent.click(btn);
+    view.unmount();
+    localStorage.setItem("os_admin_nav_closed", JSON.stringify(["catalog", "store"])); // left behind by an older version
+    renderRoutes({ "/orders": <Layout /> }, "/orders");
+    for (const id of ["catalog", "store"]) expect(group(id).getAttribute("data-open"), id).toBe("true");
   });
 });
