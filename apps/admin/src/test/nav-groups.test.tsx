@@ -16,7 +16,7 @@ describe("sidebar structure", () => {
     expect(NAV_GROUPS.map((g) => [g.id, g.items.map((i) => i.to)])).toEqual([
       ["home", ["/"]],
       ["sales", ["/orders", "/order-board", "/customers", "/shipments", "/invoices"]],
-      ["catalog", ["/products", "/categories", "/stock-movements", "/media"]],
+      ["catalog", ["/products", "/categories", "/product-groups", "/stock-movements", "/media"]],
       ["marketing", ["/coupons", "/promotions", "/campaigns", "/emails", "/sms"]],
       ["store", ["/storefront", "/xml-feeds"]],
       ["channels", ["/trendyol", "/geliver", "/efaturam", "/integrations", "/integration-events", "/mock-inbox"]],
@@ -86,6 +86,6 @@ describe("sidebar rendering", () => {
     expect(JSON.parse(localStorage.getItem("os_admin_nav_closed")!)).toEqual(["catalog"]);
     await userEvent.click(btn);
     expect(group("catalog").getAttribute("data-open")).toBe("true");
-    expect(within(group("catalog")).getAllByRole("link")).toHaveLength(4);
+    expect(within(group("catalog")).getAllByRole("link")).toHaveLength(5);
   });
 });

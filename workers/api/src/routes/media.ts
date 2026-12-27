@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { categories, media, productImages, products } from "@openshelf/db";
 import { getSettings, saveSettings } from "../lib/settings";
-import { IMAGE_GENERAL, IMAGE_SPECS, MEDIA_KINDS, checkImage, imageSize, isCompleteImage, type MediaKind } from "@openshelf/shared";
+import { HERO_MAX_SLIDES, HeroSlide, IMAGE_GENERAL, IMAGE_SPECS, MEDIA_KINDS, checkImage, imageSize, isCompleteImage, type MediaKind } from "@openshelf/shared";
 import type { AppEnv } from "../env";
 import { ApiError, body, notFound } from "../lib/http";
 import { audit } from "../lib/audit";
@@ -127,15 +127,25 @@ adminMedia.post("/import", requireRole("admin"), async (c) => {
 });
 
 const AssignBody = z.object({
-  slot: z.enum(["logo", "logo_dark", "favicon", "og", "banner"]).describe("where the image goes"),
+  slot: z.enum(["logo", "logo_dark", "favicon", "og", "banner", "banner_mobile"]).describe("where the image goes"),
+  /** banner_mobile: 1-based slide it belongs to (default the last one) */
+  slide: z.number().int().min(1).max(HERO_MAX_SLIDES).optional(),
+  /** banner: where the new slide leads */
+  link: HeroSlide.shape.link.optional(),
   mediaId: z.string().min(1).max(60).optional(), url: z.string().min(8).max(2000).optional(), alt: z.string().max(300).optional(),
 }).refine((b) => (b.mediaId ? 1 : 0) + (b.url ? 1 : 0) === 1, { message: "send either mediaId or url", path: ["mediaId"] });
 /**
- * One call = (import if a URL was given) + put the image into a store slot: logo, dark logo, favicon, default social image (og) or add a home banner.
+ * One call = (import if a URL was given) + put the image into a store slot: logo, dark logo, favicon, default social image (og) add a home slider banner or set the phone image of a slide.
  * Replaces the get_settings -> edit -> update_settings dance. Returns the stored image (with fit warnings) and the slot.
  */
 adminMedia.post("/assign", requireRole("admin"), async (c) => {
   const b = await body(c, AssignBody); const db = c.get("db"); const adminId = c.get("admin")!.id;
+  // Check the slider first so a refused call does not leave an imported image behind.
+  const hero = b.slot === "banner" || b.slot === "banner_mobile" ? await getSettings(db, "hero") : null;
+  const slideNo = b.slide ?? hero?.slides.length ?? 0;
+  const present = !!b.mediaId && !!hero?.slides.some((x) => x.mediaId === b.mediaId);
+  if (b.slot === "banner" && !present && hero!.slides.length >= HERO_MAX_SLIDES) throw new ApiError(409, "banners_full", `The home page slider already has ${HERO_MAX_SLIDES} banners: remove one first (update_hero slides)`);
+  if (b.slot === "banner_mobile" && !hero!.slides[slideNo - 1]) throw new ApiError(404, "not_found", "That slide does not exist: add a banner first, or check the slides with get_settings_group hero");
   let r: Stored | { id: string; url: string };
   if (b.url) r = await importImage(c, b.slot, b.url, b.alt ?? null, adminId);
   else {
@@ -144,13 +154,13 @@ adminMedia.post("/assign", requireRole("admin"), async (c) => {
     r = { id: m.id, url: `/media/${m.id}` };
   }
   if (b.slot === "og") await saveSettings(db, "seo", { ...(await getSettings(db, "seo")), defaultOgMediaId: r.id }, adminId);
-  else {
+  else if (hero) {
+    const slides = b.slot === "banner_mobile" ? hero.slides.map((x, i) => (i === slideNo - 1 ? { ...x, mobileMediaId: r.id } : x))
+      : present ? hero.slides : [...hero.slides, HeroSlide.parse({ mediaId: r.id, link: b.link || "/products" })];
+    await saveSettings(db, "hero", { ...hero, slides }, adminId);
+  } else {
     const br = await getSettings(db, "branding");
-    if (b.slot === "banner") {
-      if (br.bannerMediaIds.includes(r.id)) { /* already there */ }
-      else if (br.bannerMediaIds.length >= 6) throw new ApiError(409, "banners_full", "The home page already has 6 banners: remove one first (update_branding bannerMediaIds)");
-      else br.bannerMediaIds = [...br.bannerMediaIds, r.id];
-    } else if (b.slot === "logo") br.logoMediaId = r.id; else if (b.slot === "logo_dark") br.logoDarkMediaId = r.id; else br.faviconMediaId = r.id;
+    if (b.slot === "logo") br.logoMediaId = r.id; else if (b.slot === "logo_dark") br.logoDarkMediaId = r.id; else br.faviconMediaId = r.id;
     await saveSettings(db, "branding", br, adminId);
   }
   await audit(c, "media.assign", "media", r.id, { slot: b.slot });

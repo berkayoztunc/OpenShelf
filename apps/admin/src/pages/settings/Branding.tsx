@@ -1,10 +1,11 @@
 import { useGroupForm } from "../../lib/settings";
 import { mediaUrl } from "../../lib/media";
-import { Button, Card, Field, TextField } from "../../components/ui";
+import { Card, Field, TextField } from "../../components/ui";
 import { HelpTip } from "../../components/help/HelpTip";
 import { useT } from "../../i18n";
-import { DropZone, MediaSlot } from "../../components/MediaPicker";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { MediaSlot } from "../../components/MediaPicker";
+import { Link } from "react-router-dom";
+import { SOCIAL_NETWORKS } from "@openshelf/shared";
 import { SettingsForm } from "./SaveBar";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -33,11 +34,6 @@ export default function Branding() {
     ...d, social: Object.fromEntries(Object.entries(d.social).filter(([, v]) => v && v.trim() !== "")),
   }));
 
-  const move = (i: number, dir: -1 | 1) => {
-    if (!draft) return; const a = [...draft.bannerMediaIds]; const j = i + dir; if (j < 0 || j >= a.length) return;
-    [a[i], a[j]] = [a[j]!, a[i]!]; patch({ bannerMediaIds: a });
-  };
-
   return (
     <SettingsForm query={query} ready={!!draft} onSave={() => save.mutate()} saving={save.isPending} dirty={dirty}>
       {draft && <>
@@ -49,26 +45,7 @@ export default function Branding() {
           </div>
         </Card>
 
-        <Card title={<span className="inline-flex items-center gap-1">{t("settings.branding.card.banners")}<HelpTip id="settings.banners" guide="store-settings#marka" /></span>} actions={<span className="text-sm text-muted">{draft.bannerMediaIds.length} / 6</span>}>
-          <ul className="mb-4 space-y-2">
-            {draft.bannerMediaIds.map((id, i) => (
-              <li key={id} className="flex items-center gap-3 rounded-xl border border-line bg-canvas p-2">
-                <img src={mediaUrl(id)} alt={t("settings.branding.banner.alt", { n: i + 1 })} className="h-14 w-28 rounded-lg border border-line object-cover" />
-                <span className="flex-1 text-sm font-medium">{t("settings.branding.banner.slide", { n: i + 1 })}</span>
-                <Button size="sm" variant="ghost" aria-label={t("settings.branding.banner.up", { n: i + 1 })} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={15} /></Button>
-                <Button size="sm" variant="ghost" aria-label={t("settings.branding.banner.down", { n: i + 1 })} disabled={i === draft.bannerMediaIds.length - 1} onClick={() => move(i, 1)}><ArrowDown size={15} /></Button>
-                <Button size="sm" variant="ghost" aria-label={t("settings.branding.banner.remove", { n: i + 1 })} onClick={() => patch({ bannerMediaIds: draft.bannerMediaIds.filter((x) => x !== id) })}><Trash2 size={15} /></Button>
-              </li>
-            ))}
-          </ul>
-          {draft.bannerMediaIds.length < 6 && <BannerAdd onAdd={(id) => patch({ bannerMediaIds: [...draft.bannerMediaIds, id] })} />}
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <TextField label={t("settings.branding.bannerTitle.label")} hint={t("settings.branding.bannerTitle.hint")} help="settings.bannerTitle" guide="store-settings#marka" value={draft.bannerTitle} error={errors.bannerTitle} onChange={(e) => patch({ bannerTitle: e.target.value })} />
-            <TextField label={t("settings.branding.bannerSubtitle.label")} hint={t("settings.branding.bannerSubtitle.hint")} value={draft.bannerSubtitle} error={errors.bannerSubtitle} onChange={(e) => patch({ bannerSubtitle: e.target.value })} />
-            <TextField label={t("settings.branding.bannerCtaLabel.label")} hint={t("settings.branding.bannerCtaLabel.hint")} help="settings.bannerCta" guide="store-settings#marka" value={draft.bannerCtaLabel} onChange={(e) => patch({ bannerCtaLabel: e.target.value })} />
-            <TextField label={t("settings.branding.bannerCtaUrl.label")} hint={t("settings.branding.bannerCtaUrl.hint")} value={draft.bannerCtaUrl} placeholder={t("settings.branding.bannerCtaUrl.placeholder")} onChange={(e) => patch({ bannerCtaUrl: e.target.value })} />
-          </div>
-        </Card>
+        <p className="text-sm text-muted">{t("settings.branding.sliderMoved")} <Link to="/storefront/hero" className="font-medium text-brand-600 hover:underline">{t("settings.branding.sliderLink")}</Link></p>
 
         <Card title={t("settings.branding.card.colors")}>
           <div className="grid gap-6 lg:grid-cols-2">
@@ -85,10 +62,9 @@ export default function Branding() {
                 <span className="flex gap-3 text-[10px] text-muted"><span>{t("settings.branding.preview.nav.shop")}</span><span>{t("settings.branding.preview.nav.about")}</span><span>{t("settings.branding.preview.nav.cart")}</span></span>
               </div>
               <div className="relative flex h-36 flex-col justify-center gap-1 overflow-hidden px-5 text-white" style={{ background: HEX.test(draft.primaryColor) ? draft.primaryColor : "#3B3F8F" }}>
-                {draft.bannerMediaIds[0] && <img src={mediaUrl(draft.bannerMediaIds[0])} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />}
-                <p className="relative font-display text-xl font-semibold">{draft.bannerTitle || t("settings.branding.preview.bannerTitle")}</p>
-                <p className="relative text-sm opacity-90">{draft.bannerSubtitle || t("settings.branding.preview.bannerSubtitle")}</p>
-                <span className="relative mt-2 w-fit rounded-lg px-4 py-1.5 text-sm font-medium text-stone-900" style={{ background: HEX.test(draft.accentColor) ? draft.accentColor : "#E8A33D" }}>{draft.bannerCtaLabel || t("settings.branding.preview.cta")}</span>
+                <p className="relative font-display text-xl font-semibold">{t("settings.branding.preview.bannerTitle")}</p>
+                <p className="relative text-sm opacity-90">{t("settings.branding.preview.bannerSubtitle")}</p>
+                <span className="relative mt-2 w-fit rounded-lg px-4 py-1.5 text-sm font-medium text-stone-900" style={{ background: HEX.test(draft.accentColor) ? draft.accentColor : "#E8A33D" }}>{t("settings.branding.preview.cta")}</span>
               </div>
               <div className="flex gap-2 p-4"><span className="rounded-lg px-3 py-1.5 text-sm text-white" style={{ background: HEX.test(draft.primaryColor) ? draft.primaryColor : "#3B3F8F" }}>{t("settings.branding.preview.primary")}</span>
                 <span className="rounded-lg px-3 py-1.5 text-sm text-stone-900" style={{ background: HEX.test(draft.accentColor) ? draft.accentColor : "#E8A33D" }}>{t("settings.branding.preview.accent")}</span></div>
@@ -99,34 +75,13 @@ export default function Branding() {
         <Card title={<span className="inline-flex items-center gap-1">{t("settings.branding.card.social")}<HelpTip id="settings.social" guide="store-settings#marka" /></span>}>
           <p className="mb-4 text-xs text-muted">{t("settings.branding.social.hint")}</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            {(["instagram", "facebook", "x", "youtube", "tiktok"] as const).map((k) => (
-              <TextField key={k} label={t(`settings.branding.social.${k}`)} type="url" placeholder="https://" value={draft.social[k] ?? ""}
+            {SOCIAL_NETWORKS.map((k) => (
+              <TextField key={k} label={t(`settings.branding.social.${k}`)} type="url" placeholder={k === "whatsapp" ? "https://wa.me/905..." : "https://"} value={draft.social[k] ?? ""}
                 onChange={(e) => patch({ social: { ...draft.social, [k]: e.target.value } })} />
             ))}
           </div>
         </Card>
       </>}
     </SettingsForm>
-  );
-}
-
-import { useState } from "react";
-import { errMsg } from "../../lib/api";
-import { MEDIA_ACCEPT, uploadMedia } from "../../lib/media";
-import { useToast } from "../../components/ui";
-
-function BannerAdd({ onAdd }: { onAdd: (id: string) => void }) {
-  const { t } = useT();
-  const [busy, setBusy] = useState(false);
-  const toast = useToast();
-  const upload = async (f: File) => {
-    setBusy(true);
-    try { onAdd((await uploadMedia(f, "banner")).id); } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
-  };
-  return (
-    <div>
-      <DropZone label={t("settings.branding.banner.zoneLabel")} inputLabel={t("settings.branding.banner.upload")} busy={busy} onFile={upload} className="min-h-28" />
-      <p className="mt-1.5 text-xs text-muted">{t("settings.branding.banner.uploadHint")}</p>
-    </div>
   );
 }

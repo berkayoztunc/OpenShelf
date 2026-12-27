@@ -30,7 +30,7 @@ export function DropZone({ label, busy, onFile, children, className, compact, in
 }
 
 /** Single-image upload slot with preview. Value = media id. */
-export function MediaSlot({ label, kind, value, onChange, hint, wide, help }: { label: string; kind: MediaKind; value: string | null; onChange: (id: string | null) => void; hint?: string; wide?: boolean; help?: string }) {
+export function MediaSlot({ label, kind, value, onChange, hint, wide, help, required }: { /** no remove button: the slot can only be replaced */ required?: boolean; label: string; kind: MediaKind; value: string | null; onChange: (id: string | null) => void; hint?: string; wide?: boolean; help?: string }) {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -49,7 +49,7 @@ export function MediaSlot({ label, kind, value, onChange, hint, wide, help }: { 
       </DropZone>
       <div className="flex gap-2">
         <Button size="sm" variant="secondary" loading={busy} onClick={() => input.current?.click()}>{value ? t("catalog.media.replace") : t("catalog.media.upload")}</Button>
-        {value && <Button size="sm" variant="ghost" onClick={() => onChange(null)}><Trash2 size={14} />{t("catalog.media.remove")}</Button>}
+        {value && !required && <Button size="sm" variant="ghost" onClick={() => onChange(null)}><Trash2 size={14} />{t("catalog.media.remove")}</Button>}
       </div>
       {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>

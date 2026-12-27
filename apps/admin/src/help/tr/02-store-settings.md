@@ -53,23 +53,20 @@ Bu sekme mağazanızın kimliğidir. Girdiğiniz bilgiler vitrinde, faturalarda,
 
 ![Marka sekmesi](help/tr/settings-branding.png)
 
-Vitrinin görünümünü belirler: logo, ana sayfa görselleri ve renkler.
+Vitrinin görünümünü belirler: logo, renkler ve sosyal medya hesapları. Ana sayfanın büyük görselleri için [Slider](/help/store-settings#slider) bölümüne bakın.
 
 | Bölüm | Alan | Açıklama |
 |---|---|---|
 | **Logo ve favori simgesi** | **Logo** | PNG, JPEG veya WebP; en fazla 512 KB. Sitenin üst köşesinde görünür. |
 | | **Logo (koyu mod)** | Koyu arka planda kullanılacak açık renkli sürüm. Boşsa normal logo kullanılır. |
 | | **Favori simgesi (favicon)** | Tarayıcı sekmesindeki küçük simge. Kare PNG, en fazla 512 KB. |
-| **Ana sayfa afişleri** | Görseller | En fazla 6 adet; her biri en fazla 1,5 MB. Geniş formatta (örneğin 1600×600) hazırlayın. Sıralarını yukarı/aşağı okları ile değiştirebilirsiniz. |
-| | **Afiş başlığı**, **Afiş alt başlığı** | Görselin üstünde görünen yazılar. |
-| | **Düğme yazısı**, **Düğme bağlantısı** | Örneğin "Alışverişe başla" → `/collections/yeni`. |
 | **Marka renkleri** | **Ana renk**, **Vurgu rengi** | 6 haneli renk kodu, örneğin `#3B3F8F`. Renk seçiciyi veya kodu yazarak girin. Canlı önizleme sağda değişir. |
-| **Sosyal medya bağlantıları** | Instagram, Facebook, X, YouTube, TikTok | Tam adres (`https://…`) yazın; boş bıraktığınız simge görünmez. |
+| **Sosyal medya bağlantıları** | Instagram, Facebook, X, YouTube, TikTok, WhatsApp, Pinterest, LinkedIn | Tam adres (`https://…`) yazın. Sitenin altında logosu çıkar ve tıklanınca hesabınız açılır; boş bıraktığınız logo görünmez. |
 
 ### Görsel hazırlama ipuçları
 
 1. Logonuzun arka planı şeffaf (PNG) olsun; karanlık mod için ayrı sürüm yükleyin.
-2. Banner'larda önemli yazıyı görselin ortasına yakın tutun; mobilde kenarlar kırpılabilir.
+2. Slider görselleri için ölçüler ve ipuçları [Slider](/help/store-settings#slider) bölümündedir.
 3. Metin ile arka plan arasında yeterli karşıtlık olmasına dikkat edin. Ana renk, metin rengiyle okunabilir olmalıdır.
 4. Görselleri yüklemeden önce küçültün; büyük dosyalar sayfanın yavaş açılmasına neden olur.
 
@@ -77,7 +74,6 @@ Vitrinin görünümünü belirler: logo, ana sayfa görselleri ve renkler.
 
 - Renk kodunu `#` olmadan veya 3 haneli yazmak ("Altı haneli bir renk kodu girin" uyarısı alırsınız).
 - 512 KB'tan büyük logo yüklemek.
-- Banner düğme bağlantısına yanlış yol yazmak. Siteniz içinde bir sayfaya gidecekse `/` ile başlayan yol kullanın.
 
 ## SEO ayarları
 
@@ -262,11 +258,32 @@ Test gönderimi saatte yönetici başına 5, bağlantı adresi başına 10 ile s
 - **Ülke izin listesine yabancı numara eklemeden SMS beklemek.**
 - **Gönderilen bildirimleri izlemek için** ilgili siparişin sayfasındaki **Bildirimler** kartına bakın; her kanal için Gönderildi/Başarısız/Atlandı durumunu görürsünüz.
 
+## Slider
+
+Ana sayfanın en üstündeki kayan görsellerdir. Sol menüden **Vitrin → Slider** sekmesinde düzenlenir. Her slaydın **bilgisayar** ve **telefon** görünümünü kaydetmeden önce yan yana görürsünüz.
+
+1. **Slayt ekle** kutusuna geniş görseli bırakın. En fazla 8 slayt eklenir.
+2. **Telefon görseli** yükleyin (önerilir). Telefon ekranı dikey olduğu için ayrı görsel çok daha iyi durur.
+3. **Tıklanınca nereye gitsin?** alanından bir kategori, **Tüm ürünler** ya da başka bir adres seçin. Slaydın tamamı tıklanabilir.
+4. İsterseniz başlık, alt başlık ve düğme yazısı ekleyin. Her slaydın yazısı ayrıdır; İngilizcesi boşsa Türkçesi gösterilir.
+5. Ok düğmeleriyle sıralayın, **Değişiklikleri kaydet**'e basın.
+
+| Görsel | Ölçü | Not |
+|---|---|---|
+| **Geniş görsel** | 2400×1050 (16:7), en fazla 1,5 MB | Bilgisayar ve tablette görünür. Yazı solda durur; ürünü sağa yerleştirin. |
+| **Telefon görseli** | 1080×1350 (4:5), en fazla 1,5 MB | Yazı altta durur; ürünü üst yarıya yerleştirin. |
+
+- **Telefon görseli yoksa** geniş görsel kırpılarak uyarlanır. **Telefonda görünecek bölge** kaydırıcısıyla hangi kısmın kalacağını seçin.
+- **Görselin içinde yazı varsa** başlık alanlarını boş bırakın; yoksa iki yazı üst üste biner.
+- **Bu slaydı sitede göster** kapalıysa slayt silinmeden gizlenir.
+- **Geçiş** bölümünden slaytların kendiliğinden geçip geçmeyeceğini ve süresini (3-20 saniye) seçersiniz. Ziyaretçi parmağıyla kaydırabilir ve slaytları durdurabilir.
+- Hiç slayt yoksa ana sayfada ürün fotoğraflarından oluşan hazır karşılama alanı görünür.
+
 ## Ana sayfa ürünleri
 
 Ana sayfadaki "öne çıkanlar" bölümünde hangi ürünlerin görüneceğini sol menüdeki **Vitrin → Ana sayfa** sekmesinden belirlersiniz.
 
-Ana sayfa düzeni yukarıdan aşağıya: banner, kategoriler, ürünler. Ürünler **kaydırdıkça yüklenir**: önce 12 ürün gelir, müşteri aşağı indikçe 12'şer ürün daha eklenir ve tüm aktif ürünler gösterilince durur. Altta "Tüm ürünleri gördünüz" yazar; footer ve yasal metin bağlantıları her zaman erişilebilir kalır.
+Ana sayfa düzeni yukarıdan aşağıya: slider, kategoriler, ürünler. Ürünler **kaydırdıkça yüklenir**: önce 12 ürün gelir, müşteri aşağı indikçe 12'şer ürün daha eklenir ve tüm aktif ürünler gösterilince durur. Altta "Tüm ürünleri gördünüz" yazar; footer ve yasal metin bağlantıları her zaman erişilebilir kalır.
 
 - **Otomatik:** Ürünler **Ürün sıralaması** ayarındaki sırayla gösterilir (örn. en yeniler ya da çok satanlar).
 - **Elle seçeceğim:** Ürünleri arayıp **Ekle**'ye basın; ok düğmeleriyle sıralayın (en fazla 24). Seçtikleriniz seçtiğiniz sırayla en başta görünür; müşteri kaydırdıkça diğer ürünler, aynı ürün tekrar etmeden arkasından gelir.
@@ -315,6 +332,13 @@ Sitenin her sayfasında, üst menünün hemen üstünde görünen ince şerittir
 > Bir indirim kodu duyuruyorsanız önce **Kuponlar** sayfasında kodu oluşturun ve geçerlilik tarihini barın bitiş tarihiyle aynı yapın. Müşteri kodu sepette, sepet çekmecesinde ya da ödeme sayfasındaki **İndirim kodu** alanına girer.
 
 Hareketi azaltma ayarı açık olan ziyaretçiler yazıyı sabit görür; fareyle üzerine gelince kayma durur. Değişiklik kaydedildikten sonra vitrine yansıması yaklaşık bir dakika sürebilir.
+
+## Alt bölüm
+
+Sitenin en altı, sol menüdeki **Vitrin → Alt bölüm** sekmesinden düzenlenir.
+
+- **Bilgi kartları:** Alt bölümün hemen üstünde, her sayfada görünür. Kart eklemezseniz hazır üç kart gösterilir: ücretsiz kargo sınırı, güvenli ödeme ve kolay iade. En fazla 4 kendi kartınızı ekleyebilirsiniz; bunlar hazır kartların yerine geçer. Tamamını kapatmak için **Bilgi kartlarını göster**'i kapatın.
+- **Sosyal medya logoları:** Adresini girdiğiniz hesapların logosu görünür ve doğrudan hesabı açar. Adresler **Ayarlar → Marka** sekmesindedir.
 
 ## Giriş pop-up'ı {#giris-pop-upi}
 

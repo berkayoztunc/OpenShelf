@@ -28,7 +28,7 @@ export const integrationConfigs = sqliteTable("integration_configs", {
 });
 
 export const media = sqliteTable("media", {
-  id: id(), kind: text("kind").notNull(),           // logo|logo_dark|favicon|banner|og|product|category
+  id: id(), kind: text("kind").notNull(),           // logo|logo_dark|favicon|banner|banner_mobile|og|product|category
   mime: text("mime").notNull(), size: integer("size").notNull(), sha256: text("sha256").notNull(),
   r2Key: text("r2_key"), data: blob("data", { mode: "buffer" }), // one of r2Key/data set
   alt: text("alt"), createdBy: text("created_by"), createdAt: createdAt(),
@@ -114,6 +114,16 @@ export const productImages = sqliteTable("product_images", {
   id: id(), productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
   mediaId: text("media_id"), url: text("url"), alt: text("alt"), position: integer("position").notNull().default(0), // external url OR media
 }, (t) => ({ prod: index("images_prod_idx").on(t.productId) }));
+
+/** Product families: products that are colours/models of one another (shown under the product photo). */
+export const productGroups = sqliteTable("product_groups", {
+  id: id(), name: text("name").notNull(), titleTr: text("title_tr"), titleEn: text("title_en"), createdAt: createdAt(), updatedAt: updatedAt(),
+});
+export const productGroupItems = sqliteTable("product_group_items", {
+  productId: text("product_id").primaryKey().references(() => products.id, { onDelete: "cascade" }), // a product is in at most one family
+  groupId: text("group_id").notNull().references(() => productGroups.id, { onDelete: "cascade" }),
+  labelTr: text("label_tr"), labelEn: text("label_en"), position: integer("position").notNull().default(0),
+}, (t) => ({ grp: index("product_group_items_group_idx").on(t.groupId) }));
 
 // ---------- inventory ----------
 export const inventory = sqliteTable("inventory", {

@@ -22,6 +22,7 @@ export const BrandingSettings = z.object({
   logoMediaId: z.string().nullable().default(null),
   logoDarkMediaId: z.string().nullable().default(null),
   faviconMediaId: z.string().nullable().default(null),
+  /** Legacy hero fields: only read to build the `hero` group until it is saved for the first time (see heroFromBranding). */
   bannerMediaIds: z.array(z.string()).max(6).default([]),
   bannerTitle: z.string().max(120).default(""),
   bannerSubtitle: z.string().max(240).default(""),
@@ -32,6 +33,7 @@ export const BrandingSettings = z.object({
   social: z.object({
     instagram: z.string().optional(), facebook: z.string().optional(),
     x: z.string().optional(), youtube: z.string().optional(), tiktok: z.string().optional(),
+    whatsapp: z.string().optional(), pinterest: z.string().optional(), linkedin: z.string().optional(),
   }).default({}),
 });
 
@@ -184,6 +186,63 @@ export const AnnouncementSettings = z.object({
   endsAt: isoOrNull,
 }); // no .refine: the settings PATCH route reads `.shape`. An inverted window simply never shows (see announcementActive).
 
+/** One slide of the home page hero slider. Wide image for tablet/desktop, optional portrait image for phones; the whole slide is a link. */
+export const HeroSlide = z.object({
+  /** Wide image (16:7, media kind "banner"). */
+  mediaId: z.string().min(1).max(60),
+  /** Portrait image for phones (4:5, media kind "banner_mobile"); null = the wide image is adapted. */
+  mobileMediaId: z.string().max(60).nullable().default(null),
+  /** Horizontal focus (0 = left, 100 = right) used when the wide image has to be cropped for phones. */
+  focus: z.number().int().min(0).max(100).default(70),
+  title: z.string().trim().max(120).default(""), titleEn: z.string().trim().max(120).default(""),
+  subtitle: z.string().trim().max(240).default(""), subtitleEn: z.string().trim().max(240).default(""),
+  ctaLabel: z.string().trim().max(40).default(""), ctaLabelEn: z.string().trim().max(40).default(""),
+  /** Where the slide leads: "/category/slug", "/products", "/products?q=x", "/product/slug" or an http(s) URL. Empty = not clickable. */
+  link: announcementLink,
+  active: z.boolean().default(true),
+});
+export const HERO_MAX_SLIDES = 8;
+export const HeroSettings = z.object({
+  slides: z.array(HeroSlide).max(HERO_MAX_SLIDES).default([]),
+  autoplay: z.boolean().default(true),
+  /** Seconds each slide stays on screen. */
+  intervalSeconds: z.number().int().min(3).max(20).default(6),
+});
+/** Slides equivalent to the old single-text banner settings, used until the slider is saved for the first time. */
+export function heroFromBranding(b: z.infer<typeof BrandingSettings>): z.infer<typeof HeroSettings> {
+  const link = announcementLink.safeParse(b.bannerCtaUrl);
+  return HeroSettings.parse({
+    slides: b.bannerMediaIds.map((mediaId) => ({ mediaId, title: b.bannerTitle, subtitle: b.bannerSubtitle, ctaLabel: b.bannerCtaLabel, link: (link.success && link.data) || "/products" })),
+  });
+}
+
+/** Reassurance strip above the footer (free shipping, secure payment, returns). */
+export const TRUST_ICONS = ["truck", "shield", "return", "support", "lock", "gift", "heart", "spark", "package"] as const;
+export type TrustIcon = (typeof TRUST_ICONS)[number];
+export const TrustItem = z.object({
+  icon: z.enum(TRUST_ICONS).default("spark"),
+  title: z.string().trim().min(1).max(60), titleEn: z.string().trim().max(60).default(""),
+  text: z.string().trim().max(120).default(""), textEn: z.string().trim().max(120).default(""),
+});
+export const FooterSettings = z.object({
+  /** Show the strip above the footer on every page. */
+  showTrust: z.boolean().default(true),
+  /** Own cards; empty = the three built-in ones (shipping threshold, secure payment, returns). */
+  trustItems: z.array(TrustItem).max(4).default([]),
+  /** Show social media logos in the footer (addresses: branding.social). */
+  showSocial: z.boolean().default(true),
+});
+
+export const SOCIAL_NETWORKS = ["instagram", "facebook", "tiktok", "youtube", "x", "pinterest", "whatsapp", "linkedin"] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+/** Safe link of a social profile: only http(s) addresses are used (a missing scheme is added), anything else gives null. */
+export function socialUrl(v: string | null | undefined): string | null {
+  const s = (v ?? "").trim();
+  if (!s) return null;
+  if (/^https?:\/\/[^\s]+$/i.test(s)) return s;
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+\/[^\s]*$/i.test(s) ? `https://${s}` : null;
+}
+
 /** Whether the bar should show at `now` (enabled, has text, inside its window). */
 export function announcementActive(a: z.infer<typeof AnnouncementSettings>, now = Date.now()) {
   if (!a.enabled || !a.text.trim()) return false;
@@ -214,10 +273,10 @@ export const SETTING_GROUPS = {
   general: GeneralSettings, branding: BrandingSettings, seo: SeoSettings,
   legal: LegalSettings, checkout: CheckoutSettings, tracking: TrackingSettings,
   system: SystemSettings, notifications: NotificationSettings, menu: MenuSettings, merchandising: MerchandisingSettings, homepage: HomepageSettings,
-  announcement: AnnouncementSettings, popup: PopupSettings,
+  announcement: AnnouncementSettings, popup: PopupSettings, hero: HeroSettings, footer: FooterSettings,
 } as const;
 export type SettingGroup = keyof typeof SETTING_GROUPS;
 export type SettingsOf<G extends SettingGroup> = z.infer<(typeof SETTING_GROUPS)[G]>;
 
 /** Subset safe to expose to storefront. */
-export const PUBLIC_GROUPS: SettingGroup[] = ["general", "branding", "seo", "checkout", "tracking", "menu", "merchandising", "homepage", "announcement", "popup"];
+export const PUBLIC_GROUPS: SettingGroup[] = ["general", "branding", "seo", "checkout", "tracking", "menu", "merchandising", "homepage", "announcement", "popup", "hero", "footer"];

@@ -205,7 +205,7 @@ Yeni bir mağazayı gerçek müşteriye açmadan önce şu sırayı izleyin. Her
 
 1. **Hesabınızı koruyun.** [İki adımlı doğrulamayı](/help/security#iki-adimli-dogrulama) açın; mümkünse ikinci bir yönetici hesabı oluşturun.
 2. **Mağaza bilgilerini girin.** **Mağaza ayarları → Genel**: mağaza adı, iletişim e-postası/telefonu, adres, vergi numarası, para birimi, varsayılan KDV oranı. Bu bilgiler faturalarda ve e-postalarda görünür. → [Mağaza ayarları](/help/store-settings#genel)
-3. **Markanızı oluşturun.** Logo, favicon, renkler, ana sayfa banner'ları. → [Marka](/help/store-settings#marka)
+3. **Markanızı oluşturun.** Logo, favicon, renkler → [Marka](/help/store-settings#marka); ana sayfanın büyük görselleri → [Slider](/help/store-settings#slider)
 4. **Yasal metinleri yazın.** KVKK aydınlatma, mesafeli satış sözleşmesi, iade koşulları, çerez ve gizlilik metinleri. Hukuki danışmanlık almanız gerekir. → [Yasal metinler](/help/store-settings#yasal-metinler)
 5. **Kategorileri ve ürünleri ekleyin.** Her ürüne fotoğraf, açıklama, stok kodu, fiyat ve stok girin; durumunu **Aktif** yapın. → [Katalog](/help/catalog#urun-ekleme)
 6. **Ödeme ve sipariş kurallarını belirleyin.** Stok rezervasyon süresi, kargo ücreti, ücretsiz kargo eşiği. → [Ödeme ve sipariş](/help/store-settings#odeme-ve-siparis)

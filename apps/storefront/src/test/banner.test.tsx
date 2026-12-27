@@ -1,36 +1,57 @@
-import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { HeroSlideView } from "../api/types";
 
-const cfg = vi.hoisted(() => ({ branding: { bannerUrls: ["/media/a", "/media/b"] as string[], bannerTitle: "Yeni sezon", bannerSubtitle: "Koleksiyon", bannerCtaLabel: "Gör", bannerCtaUrl: "/products" } }));
-vi.mock("../store/ConfigContext", () => ({ useConfig: () => ({ config: { branding: cfg.branding, general: { storeName: "Mağaza", tagline: "" }, checkout: { freeShippingThreshold: null } } }) }));
-vi.mock("../i18n", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "tr" }) }));
+const cfg = vi.hoisted(() => ({ hero: undefined as unknown, locale: "tr" }));
+vi.mock("../store/ConfigContext", () => ({ useConfig: () => ({ config: { hero: cfg.hero, branding: { bannerUrls: [], bannerTitle: "", bannerSubtitle: "", bannerCtaLabel: "", bannerCtaUrl: "" }, general: { storeName: "Mağaza", tagline: "" }, checkout: { freeShippingThreshold: null } } }) }));
+vi.mock("../i18n", () => ({ useI18n: () => ({ t: (k: string, v?: { n?: number }) => (v?.n ? `${k} ${v.n}` : k), locale: cfg.locale }) }));
 vi.mock("../components/Money", () => ({ useMoney: () => (n: number) => String(n) }));
 import { Banner } from "../components/Banner";
 
-const mount = () => render(<MemoryRouter><Banner /></MemoryRouter>).container;
+const slide = (p: Partial<HeroSlideView> = {}): HeroSlideView => ({ imageUrl: "/media/a", mobileImageUrl: null, focus: 70, title: "Yeni sezon", titleEn: "New season", subtitle: "", subtitleEn: "", ctaLabel: "Gör", ctaLabelEn: "", link: "/category/canta", ...p });
+const mount = (slides: HeroSlideView[], autoplay = true) => { cfg.hero = { slides, autoplay, intervalSeconds: 6 }; return render(<MemoryRouter><Banner /></MemoryRouter>).container; };
+const active = (c: HTMLElement) => c.querySelector("[data-active]")!.getAttribute("aria-label");
+beforeEach(() => { cfg.locale = "tr"; vi.useFakeTimers(); });
+afterEach(() => vi.useRealTimers());
 
-describe("hero banner carousel", () => {
-  it("always spans the full width at the banner's own 16:7 ratio (no 4:5 phone crop, no width-shrinking cap)", () => {
-    const box = mount().querySelector('section[aria-roledescription="carousel"] > div') as HTMLElement;
-    const cls = box.className;
-    expect(cls).toContain("aspect-[16/7]"); expect(cls).toContain("w-full");
-    expect(cls).not.toMatch(/aspect-\[4\/5\]/);                  // the old phone ratio showed only ~35% of the image
-    expect(cls).toMatch(/lg:max-h-\[840px\]/);                     // 840px is exactly 16:7 at 1920px: no crop up to full-HD
+describe("home page slider", () => {
+  it("is a portrait card on phones and 16:7 from tablet up", () => {
+    mount([slide()]);
+    const cls = screen.getByTestId("hero-frame").className;
+    expect(cls).toContain("aspect-[4/5]"); expect(cls).toContain("sm:aspect-[16/7]");
   });
-  it("tablet/desktop overlay the text; phones show the same text under the image instead of covering it", () => {
-    const c = mount();
-    const overlay = c.querySelector("div.hidden.sm\\:flex") as HTMLElement; const below = c.querySelector("div.sm\\:hidden") as HTMLElement;
-    expect(overlay?.textContent).toContain("Yeni sezon"); expect(below?.textContent).toContain("Yeni sezon");
-    expect(below.querySelector("a")?.getAttribute("href")).toBe("/products");
-    expect(c.querySelector('section[aria-roledescription="carousel"] > div')!.contains(below)).toBe(false);   // under the image, not on top of it
+  it("the whole slide links to its category; external addresses are plain links; no link = no anchor", () => {
+    let c = mount([slide()]); expect(c.querySelector("a")!.getAttribute("href")).toBe("/category/canta"); expect(c.querySelector("a")!.textContent).toContain("Yeni sezon");
+    c = mount([slide({ link: "https://example.com/x" })]); expect(c.querySelector("a")!.getAttribute("href")).toBe("https://example.com/x");
+    c = mount([slide({ link: "" })]); expect(c.querySelector("a")).toBeNull();
   });
-  it("images keep object-cover inside the box and the zoom is gentle", () => {
-    const img = mount().querySelector("img") as HTMLImageElement;
-    expect(img.className).toContain("object-cover"); expect(img.className).toContain("scale-[1.02]"); expect(img.className).not.toContain("scale-105");
+  it("uses the phone image when there is one, otherwise the wide image cropped at the focus point", () => {
+    let c = mount([slide({ mobileImageUrl: "/media/m" })]);
+    expect(c.querySelector("picture img")!.getAttribute("src")).toBe("/media/m"); expect(c.querySelector("picture source")!.getAttribute("srcset")).toBe("/media/a");
+    c = mount([slide({ focus: 20 })]);
+    expect((c.querySelector('[data-testid="phone-fallback"] img:last-child') as HTMLElement).style.objectPosition).toBe("20% 50%");
   });
-  it("without text there is no text block at all", () => {
-    cfg.branding = { ...cfg.branding, bannerTitle: "", bannerSubtitle: "", bannerCtaLabel: "" };
-    const c = mount(); expect(c.querySelector("div.sm\\:hidden")).toBeNull(); expect(c.querySelector("h1")).toBeNull();
+  it("English text replaces Turkish where given", () => {
+    cfg.locale = "en"; const c = mount([slide()]); expect(c.querySelector("h2")!.textContent).toBe("New season"); expect(c.textContent).toContain("Gör");
+  });
+  it("moves with arrows, dots, swipe and the progress bar; a swipe is not a click; pause stops it", () => {
+    const c = mount([slide(), slide({ imageUrl: "/media/b" }), slide({ imageUrl: "/media/c" })]);
+    expect(c.querySelector('img[src="/media/c"]')).toBeNull(); // later slides are not downloaded up front
+    fireEvent.click(screen.getByLabelText("banner.next")); expect(active(c)).toBe("2 / 3");
+    fireEvent.click(screen.getByLabelText("banner.goto 1")); expect(active(c)).toBe("1 / 3");
+    const f = screen.getByTestId("hero-frame");
+    fireEvent.touchStart(f, { touches: [{ clientX: 300, clientY: 100 }] }); fireEvent.touchEnd(f, { changedTouches: [{ clientX: 200, clientY: 110 }] });
+    expect(active(c)).toBe("2 / 3");
+    expect(fireEvent.click(c.querySelector("[data-active] a")!)).toBe(false); // default prevented
+    fireEvent.touchStart(f, { touches: [{ clientX: 300, clientY: 100 }] }); fireEvent.touchEnd(f, { changedTouches: [{ clientX: 250, clientY: 300 }] });
+    expect(active(c)).toBe("2 / 3"); // vertical scroll
+    fireEvent.animationEnd(screen.getByTestId("hero-progress")); expect(active(c)).toBe("3 / 3");
+    fireEvent.click(screen.getByLabelText("banner.pause")); expect(screen.queryByTestId("hero-progress")).toBeNull();
+    act(() => { vi.advanceTimersByTime(60000); }); expect(active(c)).toBe("3 / 3");
+  });
+  it("one slide has no controls; no slides shows the designed fallback", () => {
+    mount([slide()]); expect(screen.queryByLabelText("banner.next")).toBeNull();
+    const c = mount([]); expect(c.querySelector(".hero-mesh")).not.toBeNull(); expect(c.querySelector("h1")!.textContent).toBe("Mağaza");
   });
 });

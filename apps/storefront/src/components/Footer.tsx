@@ -8,10 +8,9 @@ import { legalTitle, useConfig } from "../store/ConfigContext";
 import { openConsentBanner } from "../tracking";
 import { PaymentMarks } from "./PaymentMarks";
 import { Logo } from "./Logo";
+import { SocialLinks } from "./SocialLinks";
+import { TrustBar } from "./TrustBar";
 
-const SOCIAL: [keyof NonNullable<ReturnType<typeof useConfig>["config"]["branding"]["social"]>, string][] = [
-  ["instagram", "Instagram"], ["facebook", "Facebook"], ["x", "X"], ["youtube", "YouTube"], ["tiktok", "TikTok"],
-];
 const linkCls = "text-sm text-muted transition-colors hover:text-ink";
 const h = "text-xs font-semibold uppercase tracking-[.14em] text-ink";
 
@@ -20,20 +19,16 @@ export function Footer() {
   const { config } = useConfig();
   const cats = useQuery({ queryKey: ["categories"], queryFn: api.categories, staleTime: 5 * 60_000 });
   const g = config.general;
-  const social = SOCIAL.filter(([k]) => config.branding.social?.[k]);
   const legal = LEGAL_KEYS.filter((k) => legalTitle(config, k));
   const top = (cats.data ?? []).filter((c) => !c.parentId).slice(0, 5);
   return (
     <footer className="mt-24 border-t border-line bg-surface sm:mt-32">
+      <TrustBar />
       <div className="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-12">
         <div>
           <Logo />
           {(g.description || g.tagline) && <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">{g.description || g.tagline}</p>}
-          {social.length > 0 && (
-            <ul className="mt-5 flex flex-wrap gap-2" aria-label={t("footer.follow")}>
-              {social.map(([k, label]) => <li key={k}><a className="inline-flex rounded-full border border-line px-3.5 py-1.5 text-xs font-medium text-muted transition hover:border-brand-600 hover:text-brand-ink" href={config.branding.social[k]} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
-            </ul>
-          )}
+          <SocialLinks className="mt-6" />
         </div>
         <nav aria-label={t("footer.shop")}>
           <h2 className={h}>{t("footer.shop")}</h2>

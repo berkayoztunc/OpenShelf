@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Banner } from "../components/Banner";
 import { ProductGrid, ProductGridSkeleton } from "../components/ProductCard";
-import { TrustBar } from "../components/TrustBar";
 import { api } from "../api/client";
 import type { ProductSummary } from "../api/types";
 import { useI18n } from "../i18n";
@@ -70,9 +69,8 @@ export default function Home() {
   return (
     <>
       <Banner collage={collage} />
-      <TrustBar />
       {top.length > 0 && (
-        <section id="categories" className="container-x mt-16 scroll-mt-24 sm:mt-24" aria-labelledby="h-cats">
+        <section id="categories" className="container-x mt-12 scroll-mt-24 sm:mt-20" aria-labelledby="h-cats">
           <div className="max-w-xl">
             <p className="eyebrow">{t("home.shopCategory")}</p>
             <h2 id="h-cats" className="section-title mt-2">{t("home.categories")}</h2>

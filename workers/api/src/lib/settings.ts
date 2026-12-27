@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { integrationConfigs, storeSettings } from "@openshelf/db";
-import { SETTING_GROUPS, announcementActive, type SettingGroup, type SettingsOf } from "@openshelf/shared";
+import { SETTING_GROUPS, announcementActive, heroFromBranding, type SettingGroup, type SettingsOf } from "@openshelf/shared";
 import type { Db } from "../env";
 import { PAYMENT_PROVIDER_IDS } from "../integrations/registry";
 
@@ -14,7 +14,9 @@ export async function getSettings<G extends SettingGroup>(db: Db, group: G): Pro
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value as SettingsOf<G>;
   const [row] = await db.select().from(storeSettings).where(eq(storeSettings.group, group)).limit(1);
   const schema = SETTING_GROUPS[group] as unknown as { parse(v: unknown): SettingsOf<G> };
-  const parsed = schema.parse(row?.value ?? {}); // defaults fill gaps
+  let parsed = schema.parse(row?.value ?? {}); // defaults fill gaps
+  // The slider replaced the banner fields of `branding`: until it is saved once, it mirrors them.
+  if (group === "hero" && !row) parsed = heroFromBranding(await getSettings(db, "branding")) as SettingsOf<G>;
   if (group !== "system") cache.set(group, { at: Date.now(), value: parsed });
   return parsed;
 }
@@ -27,6 +29,7 @@ export async function saveSettings<G extends SettingGroup>(db: Db, group: G, val
   await db.insert(storeSettings).values({ group, value, updatedBy: adminId, updatedAt: new Date() })
     .onConflictDoUpdate({ target: storeSettings.group, set: { value, updatedBy: adminId, updatedAt: new Date() } });
   cache.delete(group);
+  if (group === "branding") cache.delete("hero"); // may be derived from it
   if (group === "system") clearSettingsCache();
 }
 
@@ -42,6 +45,7 @@ export async function publicConfig(db: Db) {
     .where(and(inArray(integrationConfigs.provider, PAYMENT_PROVIDER_IDS), eq(integrationConfigs.enabled, true))).limit(1);
   const paymentProvider = s.system.mockMode === true ? PAYMENT_PROVIDER_IDS[0]! : (pay?.p ?? null);
   const { tracking } = s;
+  const slides = s.hero.slides.filter((x) => x.active).map(({ mediaId, mobileMediaId, active: _active, ...x }) => ({ ...x, imageUrl: `/media/${mediaId}`, mobileImageUrl: mediaUrl(mobileMediaId) }));
   const legal: Record<string, string> = {};
   for (const [k, title] of Object.entries(LEGAL_TITLES)) if ((s.legal as Record<string, string>)[k]?.trim()) legal[k] = title;
   return {
@@ -49,12 +53,14 @@ export async function publicConfig(db: Db) {
     branding: {
       ...s.branding,
       logoUrl: mediaUrl(s.branding.logoMediaId), logoDarkUrl: mediaUrl(s.branding.logoDarkMediaId),
-      faviconUrl: mediaUrl(s.branding.faviconMediaId), bannerUrls: s.branding.bannerMediaIds.map((id) => `/media/${id}`),
+      faviconUrl: mediaUrl(s.branding.faviconMediaId), bannerUrls: slides.map((x) => x.imageUrl), // read by storefront bundles cached before the slider settings existed
     },
     seo: { ...s.seo, defaultOgUrl: mediaUrl(s.seo.defaultOgMediaId) },
     checkout: { guestCheckout: s.checkout.guestCheckout, freeShippingThreshold: s.checkout.freeShippingThreshold, flatShippingFee: s.checkout.flatShippingFee },
     tracking: { ga4MeasurementId: tracking.ga4MeasurementId, gtmContainerId: tracking.gtmContainerId, metaPixelId: tracking.metaPixelId, consentRequired: tracking.consentRequired },
     legal,
+    hero: { slides, autoplay: s.hero.autoplay, intervalSeconds: s.hero.intervalSeconds },
+    footer: s.footer,
     menu: s.menu,
     homepage: s.homepage,
     // Only a live bar is published; the window still travels so long-open tabs can hide it at endsAt.

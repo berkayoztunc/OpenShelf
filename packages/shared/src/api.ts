@@ -41,7 +41,7 @@ export const IntegrationConfigPatch = z.object({
 });
 
 // ---------- media ----------
-export const MEDIA_KINDS = ["logo", "logo_dark", "favicon", "banner", "og", "product", "category"] as const;
+export const MEDIA_KINDS = ["logo", "logo_dark", "favicon", "banner", "banner_mobile", "og", "product", "category"] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 export interface MediaUploadResponse { id: string; url: string; mime: string; size: number; width?: number; height?: number; warnings?: string[] }
 
@@ -99,6 +99,18 @@ export const ProductBulkBody = z.object({ ids: z.array(z.string().min(1)).min(1)
   z.object({ action: z.literal("taxRate"), taxRate: z.number().int().min(0).max(100).nullable() }),
   z.object({ action: z.literal("price"), percent: z.number().min(-90).max(500).refine((n) => n !== 0, "percent must be non-zero") }),
 ]));
+/** Product family: separate products that are colours/models of one another, shown under the product photo. A product is in at most one family. */
+export const ProductGroupInput = z.object({
+  /** Family name, e.g. "Uniq" (admin list). */
+  name: z.string().trim().min(1).max(80),
+  /** Optional heading on the product page; empty = the built-in "Other colours and models". */
+  titleTr: z.string().trim().max(60).default(""), titleEn: z.string().trim().max(60).default(""),
+  /** Members in display order. label = short colour/model name under the thumbnail (empty = the product name). */
+  items: z.array(z.object({
+    productId: z.string().min(1).max(60), labelTr: z.string().trim().max(40).default(""), labelEn: z.string().trim().max(40).default(""),
+  })).min(2).max(40).refine((a) => new Set(a.map((i) => i.productId)).size === a.length, "A product can be in the family only once"),
+});
+export type ProductGroupInput = z.infer<typeof ProductGroupInput>;
 export const InventoryAdjustBody = z.object({ delta: z.number().int().refine((n) => n !== 0, "delta must be non-zero"), reason: z.string().min(1).max(200) });
 /** percent: value 1-100 · fixed: value in minor units · free_shipping: value ignored (0), only the shipping fee is waived. */
 export const COUPON_TYPES = ["percent", "fixed", "free_shipping"] as const;

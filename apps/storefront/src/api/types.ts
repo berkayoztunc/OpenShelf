@@ -1,9 +1,12 @@
 import type { z } from "zod";
-import type { BrandingSettings, GeneralSettings, CheckoutSettings, SeoSettings, TrackingSettings, MenuSettings, HomepageSettings, AnnouncementSettings, PopupSettings, OrderStatus, SortKey } from "@openshelf/shared";
+import type { BrandingSettings, GeneralSettings, CheckoutSettings, SeoSettings, TrackingSettings, MenuSettings, HomepageSettings, AnnouncementSettings, PopupSettings, HeroSettings, HeroSlide, FooterSettings, OrderStatus, SortKey } from "@openshelf/shared";
 
 /** Response shapes for the frozen API contract (docs/api-contract.md). Fields marked "assumed" go beyond the doc. */
 
 export type Locale = "tr" | "en";
+
+/** One slider slide as published by the API (media ids resolved to URLs, inactive slides left out). */
+export type HeroSlideView = Omit<z.infer<typeof HeroSlide>, "mediaId" | "mobileMediaId" | "active"> & { imageUrl: string; mobileImageUrl: string | null };
 
 export interface StoreConfig {
   general: z.infer<typeof GeneralSettings>;
@@ -20,6 +23,10 @@ export interface StoreConfig {
   menu?: z.infer<typeof MenuSettings>;
   /** Which products the home page "featured" section shows (auto = first N in the default order). */
   homepage?: z.infer<typeof HomepageSettings>;
+  /** Home page slider; no slides = the designed fallback hero. */
+  hero?: Omit<z.infer<typeof HeroSettings>, "slides"> & { slides: HeroSlideView[] };
+  /** Info cards above the footer and social logos. */
+  footer?: z.infer<typeof FooterSettings>;
   /** Bar above the header; null/absent = off (the API only sends it while it is live). */
   announcement?: z.infer<typeof AnnouncementSettings> | null;
   /** Site-entry popups (age gate); null/absent = none. */
@@ -73,7 +80,11 @@ export interface ProductSummary {
   seo?: ResolvedSeo;
 }
 
+/** Products that are other colours/models of the shown one (it is included, in family order). */
+export interface ProductFamily { title: string; items: { id: string; slug: string; name: string; label: string; image: string | null; price: number | null; inStock: boolean }[] }
+
 export interface ProductDetail extends ProductSummary {
+  family?: ProductFamily;
   description?: string;
   variants: Variant[];
 }

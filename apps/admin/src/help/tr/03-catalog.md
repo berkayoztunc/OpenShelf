@@ -231,6 +231,22 @@ Tabloda her kategorinin adı, adresi ve üst kategorisi görünür; **Düzenle**
 > [!WARNING]
 > Bir kategoriyi sildiğinizde içindeki ürünler silinmez; **kategorisiz** kalır ve vitrinde o kategoride artık görünmez. Silmeden önce ürünleri başka kategoriye taşıyın.
 
+## Ürün aileleri
+
+Aynı tasarımın renkleri ya da modelleri ayrı ürünler olarak kayıtlıysa onları bir **ürün ailesinde** toplayın. Ürün sayfasında, fotoğrafın hemen altında ailenin diğer ürünleri küçük görsel, kısa ad ve fiyatla görünür; müşteri tek dokunuşla diğer renge geçer.
+
+1. Sol menüden **Ürün aileleri**'ne girin.
+2. **Önerilen aileler** listesinde adları aynı kelimeyle başlayan ürünler hazır gelir. **İncele ve ekle**'ye basın; kaydetmeden hiçbir şey değişmez.
+3. Kendiniz kurmak için **Yeni aile**'ye tıklayın, bir ad yazın ve en az 2 (en fazla 40) ürün ekleyin.
+4. **Kısa adlar** bölümünde her ürünün etiketini yazın, örn. `Siyah`. Boşsa ürün adı gösterilir.
+5. **Kaydet**'e basın.
+
+- Bir ürün **tek bir ailede** olabilir.
+- Taslak ve arşivdeki ürünler sitede gösterilmez. Tükenenler soluk görünür ama açılabilir.
+- Aileyi silmek ürünleri silmez, yalnızca aralarındaki bağlantıyı kaldırır.
+
+> Aynı ürünün beden gibi seçenekleri için aile değil, [varyant](/help/catalog#varyantlar-ve-stok-kodu) kullanın.
+
 ## Kuponlar
 
 ![Kuponlar sayfası](help/tr/coupons.png)

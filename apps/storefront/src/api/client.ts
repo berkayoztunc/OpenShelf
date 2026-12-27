@@ -84,7 +84,7 @@ export const api = {
   categories: () => request<{ items: Wire[] }>("/api/store/categories").then((r) =>
     r.items.map((c): Category => ({ id: c.id, slug: c.slug, name: c.nameTr, ...(c.descriptionTr && { description: c.descriptionTr }), ...(c.descriptionEn && { descriptionEn: c.descriptionEn }), ...(c.imageMediaId && { imageUrl: `/media/${c.imageMediaId}` }), parentId: c.parentId ?? null, ...(c.seo && { seo: c.seo }) }))),
   products: (q: ProductQuery) => request<Paged<Wire>>(`/api/store/products${qs({ ...q })}`).then((r): Paged<ProductSummary> => ({ ...r, items: r.items.map(productOf) })),
-  product: (slug: string) => request<Wire>(`/api/store/products/${encodeURIComponent(slug)}`).then((p) => productOf(p) as ProductDetail),
+  product: (slug: string) => request<Wire>(`/api/store/products/${encodeURIComponent(slug)}`).then((p) => ({ ...productOf(p), ...(p.family && { family: p.family }) }) as ProductDetail),
   legal: (key: string, lang: Locale) => request<{ key: string; content: string }>(`/api/store/legal/${encodeURIComponent(key)}${qs({ lang })}`).then((r): LegalPage => ({ key: r.key, title: "", content: r.content })),
   createCart: () => request<{ id: string }>("/api/store/cart", { method: "POST", json: {} }),
   getCart: (id: string) => request<Wire>(`/api/store/cart/${id}`, { cartId: id }).then(cartOf),

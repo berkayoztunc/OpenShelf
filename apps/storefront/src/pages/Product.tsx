@@ -8,6 +8,7 @@ import { useMoney } from "../components/Money";
 import { useI18n } from "../i18n";
 import { BagIcon, CheckIcon, ChevronIcon, MinusIcon, PlusIcon, ReturnIcon, ShieldIcon, TruckIcon } from "../lib/Icons";
 import { ProductImage } from "../components/ProductImage";
+import { ProductFamily } from "../components/ProductFamily";
 import { Lightbox } from "../components/Lightbox";
 import { absUrl, useHead } from "../lib/head";
 import { breadcrumbLd, clip, jsonLdEnabled, pageTitle, siteHead } from "../lib/seo";
@@ -138,6 +139,7 @@ function ProductView({ product: p }: { product: ProductDetail }) {
         <li aria-current="page" className="truncate text-ink">{p.title}</li>
       </ol></nav>
       <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
+        <div className="min-w-0">
         <div className="flex flex-col gap-3 lg:flex-row-reverse">
           <div
             className="group relative aspect-square flex-1 cursor-zoom-in overflow-hidden rounded-2xl bg-line ring-1 ring-ink/[.07] md:aspect-[4/5]"
@@ -167,6 +169,8 @@ function ProductView({ product: p }: { product: ProductDetail }) {
               ))}
             </ul>
           )}
+        </div>
+        {p.family && <div className="mt-6"><ProductFamily family={p.family} currentId={p.id} currency={currency} /></div>}
         </div>
         <div className="md:sticky md:top-28 md:self-start">
           {category && <p className="eyebrow">{category.name}</p>}

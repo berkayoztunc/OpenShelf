@@ -53,23 +53,20 @@ This tab is your store's identity. What you enter here appears on the storefront
 
 ![Branding tab](help/en/settings-branding.png)
 
-This determines the look of the storefront: logo, home page images and colours.
+This determines the look of the storefront: logo, colours and social media accounts. For the large images on the home page see [Slider](/help/store-settings#slider).
 
 | Section | Field | Description |
 |---|---|---|
 | **Logo & favicon** | **Logo** | PNG, JPEG or WebP; at most 512 KB. Appears in the top corner of the site. |
 | | **Logo (dark mode)** | A light-coloured version for dark backgrounds. If empty, the normal logo is used. |
 | | **Favicon** | The small icon in the browser tab. Square PNG, at most 512 KB. |
-| **Homepage banners** | Images | Up to 6; each at most 1.5 MB. Prepare them in a wide format (for example 1600×600). You can reorder them with the up/down arrows. |
-| | **Banner title**, **Banner subtitle** | The text shown over the image. |
-| | **Button label**, **Button link** | For example "Shop now" → `/collections/new`. |
 | **Brand colors** | **Primary color**, **Accent color** | A 6-digit colour code, for example `#3B3F8F`. Use the colour picker or type the code. The live preview on the right updates. |
-| **Social links** | Instagram, Facebook, X (Twitter), Youtube, Tiktok | Enter the full address (`https://…`); an icon you leave empty is not shown. |
+| **Social links** | Instagram, Facebook, X (Twitter), YouTube, TikTok, WhatsApp, Pinterest, LinkedIn | Enter the full address (`https://…`). Its logo appears in the footer and opens your account; an account you leave empty is not shown. |
 
 ### Tips for preparing images {#gorsel-hazirlama-ipuclari}
 
 1. Give your logo a transparent background (PNG); upload a separate version for dark mode.
-2. In banners, keep the important text near the centre of the image; the edges may be cropped on mobile.
+2. Sizes and tips for slider images are in the [Slider](/help/store-settings#slider) section.
 3. Make sure there is enough contrast between the text and the background. The primary colour must be readable against the text colour.
 4. Shrink images before uploading; large files make the page load slowly.
 
@@ -77,7 +74,6 @@ This determines the look of the storefront: logo, home page images and colours.
 
 - Writing the colour code without `#` or with 3 digits (you will get a "Use a 6-digit hex color" warning).
 - Uploading a logo larger than 512 KB.
-- Entering a wrong path as the banner button link. If it goes to a page on your own site, use a path that starts with `/`.
 
 ## SEO settings {#seo-ayarlari}
 
@@ -262,11 +258,32 @@ Test sending is limited to 5 per admin per hour and 10 per connecting address. I
 - **Expecting SMS to a foreign number without adding it to the country allow list.**
 - **To monitor sent notifications,** look at the **Notifications** card on the relevant order's page; you will see the Sent/Failed/Skipped status for each channel.
 
+## Slider {#slider}
+
+The rotating images at the top of the home page. Edit them under **Vitrin → Slider** (Storefront → Slider) in the left menu. You see the **computer** and **phone** view of every slide side by side before saving.
+
+1. Drop the wide image on **Add a slide**. You can add up to 8 slides.
+2. Upload a **Phone image** (recommended). Phone screens are tall, so a separate image looks much better.
+3. Under **Where should a click lead?** choose a category, **All products** or another address. The whole slide is clickable.
+4. Optionally add a title, subtitle and button text. Every slide has its own text; if the English text is empty, the main text is shown.
+5. Reorder with the arrow buttons and press **Save changes**.
+
+| Image | Size | Note |
+|---|---|---|
+| **Wide image** | 2400×1050 (16:7), up to 1.5 MB | Shown on computers and tablets. Text sits on the left; place the product on the right. |
+| **Phone image** | 1080×1350 (4:5), up to 1.5 MB | Text sits at the bottom; place the product in the upper half. |
+
+- **Without a phone image** the wide image is cropped to fit. Use the **Area shown on phones** slider to choose which part stays visible.
+- **If the image already contains text**, leave the title fields empty so the two do not overlap.
+- Turning off **Show this slide on the site** hides a slide without deleting it.
+- Under **Motion** choose whether slides change by themselves and how long each stays (3-20 seconds). Visitors can swipe and pause them.
+- With no slides, the home page shows a ready-made welcome area built from product photos.
+
 ## Home page products {#ana-sayfa-urunleri}
 
 You choose which products appear in the "featured" section of the home page under **Storefront → Home page** in the left menu.
 
-The home page runs top to bottom: banner, categories, products. Products **load as the shopper scrolls**: 12 at first, 12 more each time they near the end, until every active product is shown. "You have seen all products" then appears; the footer and legal links always stay reachable.
+The home page runs top to bottom: slider, categories, products. Products **load as the shopper scrolls**: 12 at first, 12 more each time they near the end, until every active product is shown. "You have seen all products" then appears; the footer and legal links always stay reachable.
 
 - **Automatic:** products follow the **Product order** setting (e.g. newest or best sellers).
 - **I'll pick them:** search for products and press **Add**; reorder with the arrows (up to 24). Your picks lead, in your order; as the shopper scrolls, the other products follow without repeats.
@@ -314,6 +331,13 @@ A slim strip shown on every page, right above the top menu. Use it to promote a 
 > If you announce a discount code, first create it on the **Coupons** page and give it the same end date as the bar. Shoppers enter it in the **Discount code** field in the cart, the cart drawer or the checkout page.
 
 Visitors who prefer reduced motion see fixed text; hovering pauses the scroll. After saving, changes can take about a minute to reach the storefront.
+
+## Footer {#alt-bolum}
+
+The bottom of the site is edited under **Vitrin → Alt bölüm** (Storefront → Footer) in the left menu.
+
+- **Info cards:** Shown right above the footer on every page. If you add none, three built-in cards are shown: free shipping threshold, secure payment and easy returns. You can add up to 4 of your own; they replace the built-in ones. Turn off **Show the info cards** to hide them all.
+- **Social media logos:** Every account with an address gets a logo that opens it directly. The addresses are under **Settings → Branding**.
 
 ## Entry popup {#giris-pop-upi}
 

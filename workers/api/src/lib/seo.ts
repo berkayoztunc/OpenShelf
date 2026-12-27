@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { categories, products, slugRedirects } from "@openshelf/db";
+import { socialUrl } from "@openshelf/shared";
 import type { Db } from "../env";
 import { getAllSettings, LEGAL_TITLES } from "./settings";
 import { availableOf, hydrateProducts, type ProductView } from "./catalog";
@@ -197,7 +198,7 @@ export async function resolveHome(db: Db, cx: SeoCx): Promise<HeadData> {
   const seo = homeSeo(cx); const g = cx.s.general; const b = cx.s.branding;
   const cats = await db.select().from(categories).where(eq(categories.active, true)).orderBy(asc(categories.position), asc(categories.nameTr)).limit(20);
   const { items } = await listProducts(db, { page: 1 });
-  const sameAs = Object.values(b.social).filter((u): u is string => !!u && /^https?:\/\//i.test(u));
+  const sameAs = Object.values(b.social).map(socialUrl).filter((u): u is string => !!u);
   const logo = b.logoMediaId ? `${cx.origin}/media/${b.logoMediaId}` : undefined;
   const contact = [g.contactPhone ? { "@type": "ContactPoint", telephone: g.contactPhone, contactType: "customer service" } : null, g.contactEmail ? { "@type": "ContactPoint", email: g.contactEmail, contactType: "customer service" } : null].filter(Boolean);
   const jsonLd = cx.s.seo.jsonLd ? [

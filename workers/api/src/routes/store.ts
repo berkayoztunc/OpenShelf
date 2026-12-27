@@ -15,6 +15,7 @@ import { activePaymentProvider } from "../lib/payments";
 import { buildPaymentBasket } from "../lib/basket";
 import { purchaseEventId } from "../lib/eventId";
 import { hydrateProducts, availableOf } from "../lib/catalog";
+import { familyOf } from "../lib/productGroups";
 import { randomToken, timingSafeEqual } from "../lib/crypto";
 import { SINK_PROVIDER_IDS } from "../integrations/registry";
 import { log } from "../lib/log";
@@ -126,7 +127,8 @@ store.get("/products/:slug", async (c) => {
   const locale = await localeOf(c);
   const [view] = await hydrateProducts(db, rows);
   const tyIds = await trendyolLinks(db, view!.variants.map((v) => v.id));
-  return c.json(shape(view!, locale, true, await makeCx(db, c.env.STOREFRONT_ORIGIN, locale), tyIds));
+  const family = await familyOf(db, view!.id, locale);
+  return c.json({ ...shape(view!, locale, true, await makeCx(db, c.env.STOREFRONT_ORIGIN, locale), tyIds), ...(family ? { family } : {}) });
 });
 store.get("/search", async (c) => {
   await enforceRateLimit(c, "search", 60, 60);

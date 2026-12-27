@@ -32,9 +32,15 @@ export const IMAGE_SPECS: Record<MediaKind, ImageSpec> = {
   },
   banner: {
     kind: "banner", title: "Home hero banner", width: 2400, height: 1050, aspect: "16:7 (wide)", minWidth: 1600, minHeight: 700, transparent: false, preferredFormats: ["webp", "jpeg"],
-    usage: "Home page hero carousel at full width, always shown at 16:7: the WHOLE image is visible on phones and tablets; on screens wider than 1920 px (max height 840 px) a little is cropped from the top and bottom, from the centre. The store's title/subtitle/button are overlaid on the left on tablet/desktop (with a dark gradient) and sit under the image on phones.",
-    guidance: "Keep the key subject vertically centred with ~12% free space above and below (very wide monitors crop a little at the top and bottom). Leave the left third calm/low-detail for the overlaid text. No text or buttons in the image. Darker or mid-tone images read best under the overlay. Up to 6 banners rotate.",
-    attach: "set_store_image (slot banner, mediaId or url): appended to the carousel, max 6. Title/subtitle/CTA are separate fields (bannerTitle, bannerSubtitle, bannerCtaLabel, bannerCtaUrl).",
+    usage: "Home page hero slider on tablet and desktop, always shown whole at 16:7. The slide's own title/subtitle/button are overlaid on the left over a dark gradient. Phones use the slide's banner_mobile image; without one the wide image is cropped to 4:3 around the slide's `focus` point and blended into a portrait card.",
+    guidance: "Leave the left third calm/low-detail for the overlaid text and keep the subject in the right two thirds. No text or buttons in the image. Darker or mid-tone images read best under the overlay. Up to 8 slides rotate. Make a matching banner_mobile image too.",
+    attach: "set_store_image (slot banner, mediaId or url, optional link): appended as a new slide, max 8. Then update_hero for title, subtitle, button, link and order.",
+  },
+  banner_mobile: {
+    kind: "banner_mobile", title: "Home hero banner (phone)", width: 1080, height: 1350, aspect: "4:5 (portrait)", minWidth: 720, minHeight: 900, transparent: false, preferredFormats: ["webp", "jpeg"],
+    usage: "The phone version of a hero slide, shown whole at 4:5. The slide's title and button sit over a dark gradient on the bottom third.",
+    guidance: "Same scene as the wide banner, recomposed as a portrait: subject in the upper two thirds, calm bottom third for the text. No text or buttons in the image.",
+    attach: "set_store_image (slot banner_mobile, mediaId or url, slide = 1-based slide number, default the last slide), or update_hero slides[].mobileMediaId.",
   },
   og: {
     kind: "og", title: "Social share image (Open Graph)", width: 1200, height: 630, aspect: "1.91:1", minWidth: 1200, minHeight: 630, transparent: false, preferredFormats: ["jpeg", "png"],

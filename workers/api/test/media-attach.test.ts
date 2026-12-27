@@ -123,16 +123,22 @@ describe("set_store_image", () => {
     expect(branding).toMatchObject({ logoMediaId: logo, faviconMediaId: fav.id }); expect(seo.defaultOgMediaId).toBe(og);
     await admin(owner, "/settings/branding", "PATCH", { logoMediaId: null, faviconMediaId: null }); await admin(owner, "/settings/seo", "PATCH", { defaultOgMediaId: null });
   });
-  it("banners are appended (no duplicates) up to 6, then refused", async () => {
-    await admin(owner, "/settings/branding", "PATCH", { bannerMediaIds: [] });
-    const ids: string[] = []; for (let i = 0; i < 6; i++) ids.push(await newMedia(2400, 1050, "banner"));
+  it("banners become slider slides (no duplicates) up to 8, then are refused; a phone image attaches to a slide", async () => {
+    await admin(owner, "/settings/hero", "PATCH", { slides: [] });
+    const ids: string[] = []; for (let i = 0; i < 8; i++) ids.push(await newMedia(2400, 1050, "banner"));
     for (const id of ids) expect((await tool("set_store_image", { body: { slot: "banner", mediaId: id } })).isError).toBeUndefined();
     await tool("set_store_image", { body: { slot: "banner", mediaId: ids[0] } });
-    expect((await j<any>(await admin(owner, "/settings/branding"))).bannerMediaIds).toEqual(ids);
+    const slides = async () => (await j<any>(await admin(owner, "/settings/hero"))).slides as any[];
+    expect((await slides()).map((s) => s.mediaId)).toEqual(ids);
+    const phone = await newMedia(1080, 1350, "banner_mobile");
+    expect((await tool("set_store_image", { body: { slot: "banner_mobile", mediaId: phone, slide: 2 } })).isError).toBeUndefined();
+    expect((await slides()).map((s) => s.mobileMediaId)).toEqual([null, phone, null, null, null, null, null, null]);
     const extra = await newMedia(2400, 1050, "banner");
     const full = await tool("set_store_image", { body: { slot: "banner", mediaId: extra } });
-    expect(full.isError).toBe(true); expect(full.content[0]!.text).toMatch(/banners_full|6 banners/);
-    await admin(owner, "/settings/branding", "PATCH", { bannerMediaIds: [] });
+    expect(full.isError).toBe(true); expect(full.content[0]!.text).toMatch(/banners_full|8 /);
+    await admin(owner, "/settings/hero", "PATCH", { slides: [] });
+    await env.DB.prepare("DELETE FROM store_settings WHERE \"group\" = 'hero'").run(); // back to "derived from branding" for the other test files
+    await admin(owner, "/settings/branding", "PATCH", { bannerMediaIds: [] }); // also drops the cached slider
   });
   it("unknown media id and ambiguous input are refused", async () => {
     expect((await tool("set_store_image", { body: { slot: "logo", mediaId: "nope" } })).isError).toBe(true);

@@ -22,6 +22,7 @@ const EmailCompose = lazy(() => import("./pages/EmailCompose"));
 const PrintPage = lazy(() => import("./pages/print/PrintPage"));
 const OauthConsent = lazy(() => import("./pages/OauthConsent"));
 const Coupons = lazy(() => import("./pages/Coupons"));
+const ProductGroups = lazy(() => import("./pages/ProductGroups"));
 const Promotions = lazy(() => import("./pages/Promotions"));
 const Settings = lazy(() => import("./pages/settings/Settings"));
 const Media = lazy(() => import("./pages/Media"));
@@ -73,6 +74,7 @@ export function App() {
           <Route path="emails/compose" element={<EmailCompose />} />
           <Route path="customers" element={<Customers />} />
           <Route path="coupons" element={<Coupons />} />
+          <Route path="product-groups" element={<ProductGroups />} />
           <Route path="promotions" element={<Promotions />} />
           <Route path="settings" element={<Navigate to="/settings/general" replace />} />
           <Route path="settings/integrations" element={<Navigate to="/integrations" replace />} />

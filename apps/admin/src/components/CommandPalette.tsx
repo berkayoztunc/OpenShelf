@@ -28,7 +28,7 @@ interface Entry { id: string; group: "pages" | "actions" | "products" | "orders"
 /** `terms`: extra, unshown text the search also matches (e.g. a tab's description), so "kayan yazı" or "indirim kodu" finds the right tab. */
 const SUB_PAGES: { base: string; parentKey: MessageKey; ids: readonly string[]; key: (id: string) => string; path: (id: string) => string; terms?: (id: string) => string }[] = [
   { base: "/settings", parentKey: "nav.settings", ids: ["general", "branding", "seo", "legal", "checkout", "tracking", "notifications", "popup", "system", "mcp"], key: (id) => `settings.tab.${id}`, path: (id) => `/settings/${id}`, terms: (id) => `settings.tab.${id}.description` },
-  { base: "/storefront", parentKey: "nav.storefront", ids: ["home", "menu", "order", "announcement"], key: (id) => `storefront.tab.${id}`, path: (id) => `/storefront/${id}`, terms: (id) => `storefront.tab.${id}.description` },
+  { base: "/storefront", parentKey: "nav.storefront", ids: ["hero", "home", "menu", "order", "announcement", "footer"], key: (id) => `storefront.tab.${id}`, path: (id) => `/storefront/${id}`, terms: (id) => `storefront.tab.${id}.description` },
   { base: "/trendyol", parentKey: "nav.trendyol", ids: ["sync", "products", "orders", "returns", "questions", "finance", "explorer"], key: (id) => `trendyol.tab.${id}`, path: (id) => `/trendyol/${id}` },
 ];
 const ACTIONS: { key: MessageKey; to: string; icon: LucideIcon }[] = [

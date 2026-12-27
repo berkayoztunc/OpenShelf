@@ -205,7 +205,7 @@ Follow this order before opening a new store to real customers. The link next to
 
 1. **Protect your account.** Turn on [two-step verification](/help/security#iki-adimli-dogrulama); if possible, create a second admin account.
 2. **Enter your store details.** **Settings → General**: store name, contact e-mail/phone, address, tax number, currency, default VAT (*KDV*) rate. These details appear on invoices and e-mails. → [Store settings](/help/store-settings#genel)
-3. **Build your brand.** Logo, favicon, colours, home page banners. → [Branding](/help/store-settings#marka)
+3. **Build your brand.** Logo, favicon, colours → [Branding](/help/store-settings#marka); the large home page images → [Slider](/help/store-settings#slider)
 4. **Write your legal texts.** KVKK privacy notice, distance sales contract, return terms, cookie and privacy policies. You need to get legal advice. → [Legal texts](/help/store-settings#yasal-metinler)
 5. **Add categories and products.** For each product enter photos, a description, SKU, price and stock; set its status to **Active**. → [Catalog](/help/catalog#urun-ekleme)
 6. **Set your checkout and order rules.** Stock reservation time, shipping fee, free shipping threshold. → [Checkout](/help/store-settings#odeme-ve-siparis)

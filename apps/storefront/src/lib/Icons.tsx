@@ -1,5 +1,5 @@
 import type { LucideProps } from "lucide-react";
-import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Menu, ZoomIn, ZoomOut, Minus, Moon, Plus, Search, ShieldCheck, ShoppingBag, Sun, Truck, RotateCcw, X, Headphones, Lock, Sparkles, Package, Armchair, UtensilsCrossed, Gem, Flower2, Shirt, Home, Heart } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Menu, ZoomIn, ZoomOut, Minus, Moon, Plus, Search, ShieldCheck, ShoppingBag, Sun, Truck, RotateCcw, X, Headphones, Lock, Sparkles, Package, Armchair, UtensilsCrossed, Gem, Flower2, Shirt, Home, Heart, Gift, Pause, Play } from "lucide-react";
 
 /** Thin wrappers over lucide-react keeping the original names/props used across the storefront. */
 const d = { size: 20, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -29,6 +29,9 @@ export const LockIcon = (p: LucideProps) => <Lock {...d} {...p} />;
 export const SparkIcon = (p: LucideProps) => <Sparkles {...d} {...p} />;
 export const PackageIcon = (p: LucideProps) => <Package {...d} {...p} />;
 export const HeartIcon = (p: LucideProps) => <Heart {...d} {...p} />;
+export const GiftIcon = (p: LucideProps) => <Gift {...d} {...p} />;
+export const PauseIcon = (p: LucideProps) => <Pause {...d} fill="currentColor" {...p} />;
+export const PlayIcon = (p: LucideProps) => <Play {...d} fill="currentColor" {...p} />;
 export const HomeIcon = (p: LucideProps) => <Home {...d} {...p} />;
 /** Decorative icons for category cards that have no photo. */
 export const CATEGORY_ICONS = [Armchair, UtensilsCrossed, Gem, Flower2, Shirt, Package];

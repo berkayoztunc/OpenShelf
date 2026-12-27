@@ -231,6 +231,22 @@ The table shows each category's name, address and parent; the **Edit** and **Del
 > [!WARNING]
 > When you delete a category, the products in it are not deleted; they become **uncategorised** and no longer appear in that category on the storefront. Move the products to another category before deleting.
 
+## Product families {#urun-aileleri}
+
+If the colours or models of one design are separate products, put them in a **product family**. The product page then shows the other members right under the photo with a thumbnail, short name and price, so shoppers switch colour with one tap.
+
+1. Open **Product families** in the left menu.
+2. **Suggested families** lists products whose names start with the same word. Press **Review and add**; nothing changes until you save.
+3. To build one yourself, click **New family**, enter a name and add at least 2 (at most 40) products.
+4. Under **Short names** enter a label per product, e.g. `Black`. If empty, the product name is shown.
+5. Press **Save**.
+
+- A product can be in **one family only**.
+- Draft and archived products are not shown on the site. Sold-out ones look faded but can be opened.
+- Deleting a family does not delete products, only the links between them.
+
+> For options of the same product, such as size, use [variants](/help/catalog#varyantlar-ve-stok-kodu), not a family.
+
 ## Coupons {#kuponlar}
 
 ![Coupons page](help/en/coupons.png)
