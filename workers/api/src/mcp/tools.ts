@@ -18,6 +18,8 @@ export interface ToolDef {
   query?: string[];
   /** argument holding the JSON request body (default "body" when the shape has it) */
   bodyArg?: string;
+  /** result size limit in bytes when the default (MAX_RESULT_BYTES) is too small for this tool */
+  maxBytes?: number;
   /** "csv": send `csv` argument as a multipart file upload (product import) */
   upload?: "csv" | "base64";
   /** full-level tools need `confirm: true` unless the API itself has a confirm rule (raw Trendyol/Geliver/e-Faturam calls) */
@@ -62,12 +64,14 @@ export const TOOLS: ToolDef[] = [
   t({ name: "order_notifications", title: "Order notifications", level: "read", method: "GET", path: "/orders/:id/notifications", shape: { id: id("order") }, description: "E-mail/SMS notifications sent for an order and their status." }),
   t({ name: "list_customers", title: "List customers", level: "read", method: "GET", path: "/customers", query: ["q", "page", "pageSize"], shape: { q: q("search name/e-mail"), ...page }, description: `List customers. ${SENSITIVE}` }),
   t({ name: "get_customer", title: "Get customer", level: "read", method: "GET", path: "/customers/:id", shape: { id: id("customer") }, description: `Customer with addresses and orders. ${SENSITIVE}` }),
-  t({ name: "list_products", title: "List products", level: "read", method: "GET", path: "/products", query: ["q", "status", "category", "stock", "image", "channel", "sort", "ids", "page", "pageSize"],
+  t({ name: "list_products", title: "List products", level: "read", method: "GET", path: "/products", query: ["q", "status", "category", "stock", "image", "channel", "sort", "ids", "view", "page", "pageSize"], maxBytes: 600_000,
     shape: {
       q: q("search name/slug/brand/sku/barcode"), status: q("draft|active|archived"), category: q("category id, or none for uncategorised"),
       stock: q("out (sold out) | low (1-5 available) | in (more than 5)"), image: q("none = products without any image"), channel: q("trendyol = listed on Trendyol, website_only"),
-      sort: q("newest|oldest|updated|name|name-desc|price|price-desc|stock|stock-desc|sold (most units sold in the last 30 days first)"), ids: q("comma-separated product ids (max 100)"), ...page,
-    }, description: "List products with variants, stock, category name and whether they are mapped to Trendyol." }),
+      sort: q("newest|oldest|updated|name|name-desc|price|price-desc|stock|stock-desc|sold (most units sold in the last 30 days first)"), ids: q("comma-separated product ids (max 1000)"),
+      view: z.enum(["full", "compact"]).optional().describe("compact = one short row per product (id, name, status, brand, category, skus, price range, available stock, image count). Default: full up to pageSize 100, compact above it"),
+      page: page.page, pageSize: z.number().int().min(1).max(1000).optional().describe("items per page, default 20, max 1000"),
+    }, description: "List products with variants, stock, category name and whether they are mapped to Trendyol. To read the whole catalog use pageSize 1000 (compact rows), then get_product for details." }),
   t({ name: "get_product", title: "Get product", level: "read", method: "GET", path: "/products/:id", shape: { id: id("product") }, description: "Full product: variants (sku, barcode, prices per channel in minor units, stock), images (each with url; Trendyol-hosted photos also have proxyUrl: a public link on the store's own domain that AI sandboxes can reach; or call view_image to see one), SEO." }),
   t({ name: "list_categories", title: "List categories", level: "read", method: "GET", path: "/categories", shape: {}, description: "All categories (tree via parentId)." }),
   t({ name: "list_coupons", title: "List coupons", level: "read", method: "GET", path: "/coupons", shape: {}, description: "All coupons with usage." }),

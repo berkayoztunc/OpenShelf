@@ -12,7 +12,7 @@ You manage an e-commerce store (Turkish market) through these tools. Everything 
 ## Conventions
 - **Money is in minor units** (kuruş): 1999 = 19.99 TRY. Never send decimals.
 - Customer-facing language is Turkish (tr) with English (en) alternatives. Currency is TRY.
-- Lists are paged: page (from 1), pageSize (max 100). Look at "total" in the result.
+- Lists are paged: page (from 1), pageSize (max 100; list_products up to 1000, with short "compact" rows above 100). Look at "total" in the result.
 - Ids are opaque strings; get them from list_* tools. Never invent ids.
 - Tool results are JSON. A failed call returns the API error code and message: read it and correct the input.
 

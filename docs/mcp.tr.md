@@ -83,4 +83,4 @@ Kullanıcı/şifre/MFA, anahtar oluşturma, entegrasyon **sırlarını** yazma, 
 - Pazarlama kampanyaları yalnızca pazarlama izni olan müşterilere gider. AI konuşmaları müşteri verisi içerebilir: `read` ile başlayın.
 
 ## Araç eklemek
-`workers/api/src/mcp/tools.ts` dosyasına bir kayıt ekleyin (ad, seviye, method, path, zod şekli). Yanıtlar ~100 KB ile sınırlıdır.
+`workers/api/src/mcp/tools.ts` dosyasına bir kayıt ekleyin (ad, seviye, method, path, zod şekli). Yanıtlar ~100 KB ile sınırlıdır (kısa satırlı `list_products`: 600 KB).

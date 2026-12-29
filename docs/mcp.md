@@ -86,4 +86,4 @@ The whole admin guide (the Rehber, `apps/admin/src/help`) is available to AI cli
 The `get_image_specs` tool tells the AI the exact size, aspect ratio, safe area and file limit for every image slot (product 1600×2000, banner 2400×1050, social 1200×630, logo, favicon), and `upload_media` uploads generated images (base64) and answers with the real width/height plus warnings when the image does not fit. Specs live in `packages/shared/src/imageSpecs.ts`.
 
 ## Adding a tool
-Add an entry to `workers/api/src/mcp/tools.ts` (name, level, method, path, zod shape). Responses are capped at ~100 KB.
+Add an entry to `workers/api/src/mcp/tools.ts` (name, level, method, path, zod shape). Responses are capped at ~100 KB (`list_products` with compact rows: 600 KB).

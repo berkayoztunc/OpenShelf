@@ -62,9 +62,9 @@ const toolJson = (d: ToolDef) => {
 };
 export const visibleTools = (level: Level, policy?: ToolPolicy) => TOOLS.filter((t) => LEVEL_RANK[t.level] <= LEVEL_RANK[level] && !policy?.disabled.has(t.name));
 
-function truncate(s: string): string {
-  if (new TextEncoder().encode(s).length <= MAX_RESULT_BYTES) return s;
-  return `${s.slice(0, MAX_RESULT_BYTES / 2)}\n…[truncated: result too large, use filters/paging]`;
+function truncate(s: string, max = MAX_RESULT_BYTES): string {
+  if (new TextEncoder().encode(s).length <= max) return s;
+  return `${s.slice(0, max / 2)}\n…[truncated: result too large, use filters/paging]`;
 }
 
 /** Runs one tool by calling the REAL admin route in-process with a signed internal claim (inherits roles, validation, rate limits, audit). */
@@ -79,6 +79,8 @@ export async function callTool(app: Hono<AppEnv>, env: AppEnv["Bindings"], ctx: 
   if (def.level === "full" && !def.noConfirm && args["confirm"] !== true) {
     return text(`NOT EXECUTED. "${name}" is a ${def.level}-level action: ${def.description}\nIf the human really wants this, call the tool again with the same arguments plus confirm: true.`);
   }
+  // big product pages: short rows unless the caller asks for full ones, so the result is not cut off
+  if (name === "list_products" && args["view"] === undefined && Number(args["pageSize"] ?? 0) > 100) args["view"] = "compact";
   // build the internal request
   let path = def.path.replace(/:([A-Za-z]+)/g, (_m, k: string) => encodeURIComponent(String(args[k] ?? "")));
   const qs = new URLSearchParams();
@@ -110,8 +112,8 @@ export async function callTool(app: Hono<AppEnv>, env: AppEnv["Bindings"], ctx: 
   // links in results must be usable outside the store (AI sandboxes, designs): make our own relative links absolute
   const raw = (await res.text()).replace(/("(?:proxyUrl|url)"\s*:\s*")(\/(?:img|media)\/)/g, `$1${origin}$2`);
   let out: string;
-  try { out = JSON.stringify(JSON.parse(raw), null, 1); } catch { out = raw; }
-  return text(truncate(res.ok ? (out || `OK (${res.status})`) : `HTTP ${res.status}: ${out}`), !res.ok);
+  try { out = JSON.stringify(JSON.parse(raw), null, args["view"] === "compact" ? 0 : 1); } catch { out = raw; }
+  return text(truncate(res.ok ? (out || `OK (${res.status})`) : `HTTP ${res.status}: ${out}`, args["view"] === "compact" ? def.maxBytes : undefined), !res.ok);
 }
 
 async function audit(db: Db, p: Principal, tool: string, outcome: string) {

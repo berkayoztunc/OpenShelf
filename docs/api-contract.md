@@ -35,7 +35,7 @@ Admin SPA calls with `credentials: "include"`. In dev, Vite proxies `/api`, `/me
 - GET `/media/:id` public, `Cache-Control: public, max-age=31536000, immutable`, ETag=sha256, `X-Content-Type-Options: nosniff`
 
 ## Catalog / orders (admin)
-- `/api/admin/categories` CRUD · `/api/admin/products` CRUD (product incl. `variants[]` {id,sku,barcode,title,options,prices:{website,trendyol},stock:{total,reserved}} and `images[]` {id,url|mediaId,alt,position})
+- `/api/admin/categories` CRUD · `/api/admin/products` CRUD (list: `pageSize` up to 1000, `view=compact` for short rows; product incl. `variants[]` {id,sku,barcode,title,options,prices:{website,trendyol},stock:{total,reserved}} and `images[]` {id,url|mediaId,alt,position})
 - POST `/api/admin/inventory/:variantId/adjust` `{ delta, reason }`
 - GET `/api/admin/orders?status=&source=&q=` · GET `/api/admin/orders/:id` (items, payments, shipments, invoices, events) · POST `/:id/status` `{status}` (state machine from `ORDER_TRANSITIONS`) · POST `/:id/refund` `{amount,reason}` · POST `/:id/shipment` `{serviceId}` · POST `/:id/invoice`
 - GET `/api/admin/customers` · GET `/:id` · POST `/:id/anonymize`

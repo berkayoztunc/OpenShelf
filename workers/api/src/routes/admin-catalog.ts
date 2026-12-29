@@ -9,7 +9,7 @@ import type { AppEnv, Db } from "../env";
 import { ApiError, body, likeEscape, notFound, paged, paging } from "../lib/http";
 import { audit } from "../lib/audit";
 import { requireRole } from "../middleware/auth";
-import { hydrateProducts } from "../lib/catalog";
+import { availableOf, hydrateProducts, inIds, type ProductView } from "../lib/catalog";
 import { importImage } from "./media";
 import { getSettings } from "../lib/settings";
 
@@ -78,6 +78,8 @@ adminCatalog.patch("/categories/:id/seo", requireRole("admin"), async (c) => {
 
 // ---------- products ----------
 const LOW_STOCK = 5;
+/** Largest ?pageSize of the product list (a whole mid-size catalog in one request). */
+const PRODUCT_LIST_MAX = 1000;
 // SQL fragments over products (correlated sub-selects keep list filters/sorts in one query)
 const MIN_PRICE = sql`(SELECT MIN(cp.price) FROM channel_prices cp JOIN product_variants v ON v.id = cp.variant_id WHERE v.product_id = ${products.id} AND v.active = 1 AND cp.channel = 'website')`;
 const AVAILABLE = sql`COALESCE((SELECT SUM(i.total - i.reserved) FROM inventory i JOIN product_variants v ON v.id = i.variant_id WHERE v.product_id = ${products.id} AND v.active = 1), 0)`;
@@ -88,17 +90,29 @@ const SORTS = {
   price: sql`${MIN_PRICE} ASC`, "price-desc": sql`${MIN_PRICE} DESC`, stock: sql`${AVAILABLE} ASC`, "stock-desc": sql`${AVAILABLE} DESC`,
 } as const;
 
+/** Short row for reading a whole catalog at once (?view=compact): prices in minor units, stock = available over active variants. */
+const compactProduct = (p: ProductView, categoryName: string | null, onTrendyol: boolean) => {
+  const vs = p.variants.filter((v) => v.active); const prices = vs.map((v) => v.prices.website).filter((x): x is number => x != null);
+  return {
+    id: p.id, name: p.nameTr, status: p.status, brand: p.brand, categoryName, skus: vs.map((v) => v.sku),
+    priceFrom: prices.length ? Math.min(...prices) : null, priceTo: prices.length ? Math.max(...prices) : null,
+    available: vs.reduce((n, v) => n + availableOf(v.stock), 0), images: p.images.length, onTrendyol,
+  };
+};
+
 adminCatalog.get("/products", requireRole("staff"), async (c) => {
-  const p = paging(c); const db = c.get("db");
+  const p = paging(c, 20, PRODUCT_LIST_MAX); const db = c.get("db");
   const q = c.req.query("q"); const status = c.req.query("status"); const category = c.req.query("category");
   const stock = c.req.query("stock"); const image = c.req.query("image"); const channel = c.req.query("channel"); const sort = c.req.query("sort") ?? "newest";
   if (stock && !["out", "low", "in"].includes(stock)) throw new ApiError(400, "validation_error", "Unknown stock filter");
   if (image && image !== "none") throw new ApiError(400, "validation_error", "Unknown image filter");
   if (channel && !["trendyol", "website_only"].includes(channel)) throw new ApiError(400, "validation_error", "Unknown channel filter");
+  const view = c.req.query("view") ?? "full";
+  if (view !== "full" && view !== "compact") throw new ApiError(400, "validation_error", "Unknown view");
   if (!(sort in SORTS)) throw new ApiError(400, "validation_error", "Unknown sort");
   const conds = [];
-  const idList = c.req.query("ids")?.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 100);
-  if (idList?.length) conds.push(inArray(products.id, idList));
+  const idList = c.req.query("ids")?.split(",").map((x) => x.trim()).filter(Boolean).slice(0, PRODUCT_LIST_MAX);
+  if (idList?.length) conds.push(inIds(products.id, idList));
   if (q) { const l = `%${likeEscape(q)}%`; conds.push(or(sql`${products.nameTr} LIKE ${l} ESCAPE '\\'`, sql`${products.slug} LIKE ${l} ESCAPE '\\'`, sql`${products.brand} LIKE ${l} ESCAPE '\\'`, sql`${products.id} IN (SELECT product_id FROM product_variants WHERE sku LIKE ${l} ESCAPE '\\' OR barcode LIKE ${l} ESCAPE '\\')`)); }
   if (status) conds.push(eq(products.status, status));
   if (category === "none") conds.push(sql`${products.categoryId} IS NULL`); else if (category) conds.push(eq(products.categoryId, category));
@@ -115,11 +129,13 @@ adminCatalog.get("/products", requireRole("staff"), async (c) => {
   const ids = rows.map((r) => r.id);
   const hydrated = await hydrateProducts(db, rows);
   const catIds = [...new Set(rows.map((r) => r.categoryId).filter((x): x is string => !!x))];
-  const cats = catIds.length ? await db.select({ id: categories.id, name: categories.nameTr }).from(categories).where(inArray(categories.id, catIds)) : [];
+  const cats = catIds.length ? await db.select({ id: categories.id, name: categories.nameTr }).from(categories).where(inIds(categories.id, catIds)) : [];
   const catName = new Map(cats.map((x) => [x.id, x.name]));
-  const mapped = ids.length ? await db.select({ productId: productVariants.productId }).from(productMappings).innerJoin(productVariants, eq(productVariants.id, productMappings.variantId)).where(and(eq(productMappings.provider, "trendyol"), inArray(productVariants.productId, ids))) : [];
+  const mapped = ids.length ? await db.select({ productId: productVariants.productId }).from(productMappings).innerJoin(productVariants, eq(productVariants.id, productMappings.variantId)).where(and(eq(productMappings.provider, "trendyol"), inIds(productVariants.productId, ids))) : [];
   const onTrendyol = new Set(mapped.map((m) => m.productId));
-  return c.json(paged(hydrated.map((h) => ({ ...h, categoryName: h.categoryId ? catName.get(h.categoryId) ?? null : null, onTrendyol: onTrendyol.has(h.id) })), t?.n ?? 0, p));
+  const nameOf = (h: ProductView) => (h.categoryId ? catName.get(h.categoryId) ?? null : null);
+  if (view === "compact") return c.json(paged(hydrated.map((h) => compactProduct(h, nameOf(h), onTrendyol.has(h.id))), t?.n ?? 0, p));
+  return c.json(paged(hydrated.map((h) => ({ ...h, categoryName: nameOf(h), onTrendyol: onTrendyol.has(h.id) })), t?.n ?? 0, p));
 });
 adminCatalog.get("/products/:id", requireRole("staff"), async (c) => {
   const db = c.get("db");
@@ -311,7 +327,7 @@ adminCatalog.patch("/variants/:variantId/price", requireRole("admin"), async (c)
 adminCatalog.post("/products/bulk", requireRole("admin"), async (c) => {
   const b = await body(c, ProductBulkBody); const db = c.get("db");
   const ids = [...new Set(b.ids)];
-  const found = await db.select({ id: products.id }).from(products).where(inArray(products.id, ids));
+  const found = await db.select({ id: products.id }).from(products).where(inIds(products.id, ids));
   const okIds = found.map((r) => r.id); const missing = ids.filter((i) => !okIds.includes(i));
   const now = new Date();
   if (b.action === "category" && b.categoryId) {
@@ -320,11 +336,11 @@ adminCatalog.post("/products/bulk", requireRole("admin"), async (c) => {
   }
   let variantIds: string[] = []; let priceChanged = 0;
   if (okIds.length) {
-    if (b.action === "status") await db.update(products).set({ status: b.status, updatedAt: now }).where(inArray(products.id, okIds));
-    else if (b.action === "category") await db.update(products).set({ categoryId: b.categoryId, updatedAt: now }).where(inArray(products.id, okIds));
-    else if (b.action === "taxRate") await db.update(products).set({ taxRate: b.taxRate, updatedAt: now }).where(inArray(products.id, okIds));
+    if (b.action === "status") await db.update(products).set({ status: b.status, updatedAt: now }).where(inIds(products.id, okIds));
+    else if (b.action === "category") await db.update(products).set({ categoryId: b.categoryId, updatedAt: now }).where(inIds(products.id, okIds));
+    else if (b.action === "taxRate") await db.update(products).set({ taxRate: b.taxRate, updatedAt: now }).where(inIds(products.id, okIds));
     else {
-      variantIds = (await db.select({ id: productVariants.id }).from(productVariants).where(and(inArray(productVariants.productId, okIds), eq(productVariants.active, true)))).map((v) => v.id);
+      variantIds = (await db.select({ id: productVariants.id }).from(productVariants).where(and(inIds(productVariants.productId, okIds), eq(productVariants.active, true)))).map((v) => v.id);
       const factor = 1 + b.percent / 100;
       for (let i = 0; i < variantIds.length; i += 50) {
         const chunk = variantIds.slice(i, i + 50);
@@ -334,7 +350,7 @@ adminCatalog.post("/products/bulk", requireRole("admin"), async (c) => {
         }).where(and(inArray(channelPrices.variantId, chunk), eq(channelPrices.channel, "website"))).returning({ v: channelPrices.variantId });
         priceChanged += res.length;
       }
-      await db.update(products).set({ updatedAt: now }).where(inArray(products.id, okIds));
+      await db.update(products).set({ updatedAt: now }).where(inIds(products.id, okIds));
       if (variantIds.length) await enqueueJob(db, { kind: "trendyol.stock_push", payload: { variantIds }, dedupeKey: `trendyol.stock_push:bulk:${Math.floor(now.getTime() / 60000)}:${okIds.length}` }, now).catch(() => {});
     }
     await audit(c, `product.bulk_${b.action}`, "product", okIds[0]!, { ...b, ids: okIds });
