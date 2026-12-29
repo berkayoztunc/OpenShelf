@@ -123,9 +123,25 @@ Her satır ürün bazında ayrı denendiği için hatalı bir ürün diğerlerin
 3. **XML'i oku**'ya basın. Sistem dosyadaki tekrarlı öğeleri bulur, **ürün öğesi yolunu** (ör. `Urunler/Urun`) ve sık kullanılan alan adlarını (`StokKodu`, `Fiyat`, `Marka`, `g:price`…) kendisi tahmin eder.
 4. **Yapı**: Çeşitler ürünün içindeyse **çeşit öğesi yolunu** (ör. `Varyantlar/Varyant`) yazın. Her satır bir çeşitse (düz liste) **gruplama alanını** (ör. `ModelKodu`) seçin; aynı model kodlu satırlar tek ürünün çeşitleri olur.
 5. **Alan eşleme**: Her alan için listeden XML yolunu seçin. Zorunlu olanlar: **ürün adı**, **stok kodu (SKU)** ve **satış fiyatı**. Listede yoksa **Özel…** ile yol, şablon (`{Marka} {UrunAdi}`) veya sabit değer (ör. KDV için `20`) yazabilirsiniz.
-6. Gerekirse alanlara **temizleme işlemleri** ekleyin (sırayla uygulanır): boşlukları temizle, HTML'i temizle, çarp (ör. KDV hariç fiyat için `1.20`), yuvarla, değiştir, başına/sonuna ekle, kısalt, değer eşle (ör. `Evet=active`), böl (tek alanda `;` ile ayrılmış görsel listesi), boşsa varsayılan.
+6. Gerekirse alanlara **temizleme işlemleri** ekleyin (sırayla uygulanır): boşlukları temizle, HTML'i temizle, çarp (ör. KDV hariç fiyat için `1.20`), yuvarla, değiştir, [regex ile değiştir veya al](#regex-ile-temizleme), başına/sonuna ekle, kısalt, değer eşle (ör. `Evet=active`), böl (tek alanda `;` ile ayrılmış görsel listesi), boşsa varsayılan.
 7. **Önizle**: hiçbir şey yazılmadan ilk 20 ürünün nasıl içe aktarılacağını (oluşturulacak / güncellenecek / atlanacak ve neden) görürsünüz.
 8. **Kaydet**, ardından **Şimdi çalıştır**. Büyük akışlar parça parça (her seferinde ~25 ürün) işlenir; ilerleme çubuğu görünür. Sayfayı kapatırsanız **Kaldığı yerden devam et** ile sürdürürsünüz.
+
+### Regex ile temizleme
+
+Sabit bir metin aramak yetmediğinde alana **Regex ile değiştir / sil** veya **Regex ile al** işlemini ekleyin. Regex (düzenli ifade), metni kalıpla tarif eder.
+
+| Amaç | İşlem | Desen | Yerine | Önce → sonra |
+|---|---|---|---|---|
+| Parantez içini sil | Değiştir / sil | `\s*\(.*?\)` | boş | `Kupa (KOD 12)` → `Kupa` |
+| Baştaki kodu sil | Değiştir / sil | `^[A-Z]+-\d+\s*` | boş | `AB-12 Kupa` → `Kupa` |
+| Parçaların yerini değiştir | Değiştir / sil | `^(\S+) (\S+)$` | `$2 $1` | `Kırmızı Kupa` → `Kupa Kırmızı` |
+| Metnin içinden değer al | Al | `Beden: (\S+)` | – | `Renk: Mavi Beden: XL` → `XL` |
+
+* **Değiştir / sil** eşleşen her yeri değiştirir. **Al** ilk eşleşmeyi alır; eşleşme yoksa alan boş kalır, arkasına **Boşsa varsayılan** ekleyebilirsiniz.
+* Türkçe harfler için `\w` yerine `\p{L}` (herhangi bir harf) kullanın.
+* Hatalı desen kırmızı uyarı verir ve kaydedilmez. `(a+)+` gibi iç içe tekrarlar içe aktarmayı dondurabileceği için kabul edilmez.
+* Kaydetmeden önce **Önizle** ile sonucu kontrol edin.
 
 ### Kurallar
 

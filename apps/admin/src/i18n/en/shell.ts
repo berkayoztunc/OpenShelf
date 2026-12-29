@@ -119,7 +119,7 @@ export const shell = {
   "search.action.newInvoice": "Issue a new invoice",
   "search.action.newCampaign": "Create a campaign",
   "search.action.stockCheck": "Trendyol stock differences (stock check)",
-  "search.action.newXmlFeed": "New XML product feed (supplier XML)",
+  "search.action.newXmlFeed": "New XML product feed (supplier XML, regex cleaning)",
   "search.action.composeEmail": "Compose an e-mail",
   "search.action.cleanupOrders": "Delete abandoned (cancelled) orders",
   "search.hint.move": "move",

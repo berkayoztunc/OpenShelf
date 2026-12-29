@@ -123,9 +123,25 @@ The **Catalog → XML feeds** page brings a supplier's or another site's **XML p
 3. Press **Read XML**. The system finds the repeating elements and guesses the **product element path** (e.g. `Urunler/Urun`) and common field names (`StokKodu`, `Fiyat`, `Marka`, `g:price`…).
 4. **Structure**: when variants are inside the product, enter the **variant element path** (e.g. `Varyantlar/Varyant`). When every row is one variant (flat list), choose the **group by field** (e.g. `ModelKodu`); rows with the same model code become variants of one product.
 5. **Field mapping**: pick the XML path for each field. Required: **product name**, **SKU** and **sale price**. If it is not in the list, use **Custom…** to type a path, a template (`{Marka} {UrunAdi}`) or a fixed value (e.g. `20` for VAT).
-6. Add **cleaning steps** if needed (applied in order): trim spaces, strip HTML, multiply (e.g. `1.20` for prices without VAT), round, replace, prefix/suffix, shorten, map values (e.g. `Evet=active`), split (an image list separated by `;` in one field), default when empty.
+6. Add **cleaning steps** if needed (applied in order): trim spaces, strip HTML, multiply (e.g. `1.20` for prices without VAT), round, replace, [regex replace or extract](#regex-ile-temizleme), prefix/suffix, shorten, map values (e.g. `Evet=active`), split (an image list separated by `;` in one field), default when empty.
 7. **Preview**: see how the first 20 products would be imported (created / updated / skipped and why) without writing anything.
 8. **Save**, then **Run now**. Large feeds are processed in chunks (~25 products at a time) with a progress bar. If you close the page, **Continue where it stopped**.
+
+### Cleaning with regex {#regex-ile-temizleme}
+
+When searching for a fixed text is not enough, add **Regex replace / remove** or **Regex extract** to the field. A regex (regular expression) describes text by its pattern.
+
+| Goal | Step | Pattern | Replace with | Before → after |
+|---|---|---|---|---|
+| Remove text in parentheses | Replace / remove | `\s*\(.*?\)` | empty | `Mug (CODE 12)` → `Mug` |
+| Remove a leading code | Replace / remove | `^[A-Z]+-\d+\s*` | empty | `AB-12 Mug` → `Mug` |
+| Swap parts | Replace / remove | `^(\S+) (\S+)$` | `$2 $1` | `Red Mug` → `Mug Red` |
+| Take a value out of a text | Extract | `Size: (\S+)` | – | `Color: Blue Size: XL` → `XL` |
+
+* **Replace / remove** changes every match. **Extract** keeps the first match; without a match the field stays empty, and you can add **Default when empty** after it.
+* For Turkish letters use `\p{L}` (any letter) instead of `\w`.
+* A wrong pattern shows a red warning and cannot be saved. Nested repeats such as `(a+)+` are refused because they can hang the import.
+* Check the result with **Preview** before saving.
 
 ### Rules {#kurallar}
 

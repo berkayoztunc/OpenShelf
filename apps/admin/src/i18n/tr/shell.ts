@@ -119,7 +119,7 @@ export const shell = {
   "search.action.newInvoice": "Yeni fatura kes",
   "search.action.newCampaign": "Yeni kampanya oluştur",
   "search.action.stockCheck": "Trendyol stok farkları (stok kontrolü)",
-  "search.action.newXmlFeed": "Yeni XML ürün akışı (tedarikçi XML'i)",
+  "search.action.newXmlFeed": "Yeni XML ürün akışı (tedarikçi XML'i, regex ile temizleme)",
   "search.action.composeEmail": "E-posta yaz",
   "search.action.cleanupOrders": "Tamamlanmamış (iptal edilen) siparişleri sil",
   "search.hint.move": "gezin",

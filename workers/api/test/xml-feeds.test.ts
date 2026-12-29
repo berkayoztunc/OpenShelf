@@ -1,6 +1,6 @@
 import { env, fetchMock } from "cloudflare:test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { XmlFeedSchema } from "@openshelf/shared";
+import { XmlFeedOp, XmlFeedSchema } from "@openshelf/shared";
 import { decodeXmlBytes, parseXml, selectItems, selectValue, selectValues } from "../src/lib/xml";
 import { applyOps, buildDrafts, inspectXml, parseNumber, slugify, stripHtml } from "../src/lib/xmlFeed";
 import { admin, call, ensureOwner, j, type Session } from "./helpers";
@@ -87,6 +87,24 @@ describe("value cleaning", () => {
     expect(applyOps(["x"], [{ op: "map", map: { evet: "active", "*": "draft" } }])).toEqual(["draft"]);
     expect(applyOps(["a.jpg;b.jpg"], [{ op: "split", value: ";" }, { op: "prefix", value: "https://c/" }])).toEqual(["https://c/a.jpg", "https://c/b.jpg"]);
     expect(applyOps([""], [{ op: "default", value: "18" }])).toEqual(["18"]);
+  });
+  it("cleans with regular expressions: remove, reorder, extract", () => {
+    expect(applyOps(["Kupa (KOD 12) mavi (x)"], [{ op: "regexReplace", value: "\\s*\\(.*?\\)" }])).toEqual(["Kupa mavi"]);
+    expect(applyOps(["Kırmızı Kupa"], [{ op: "regexReplace", value: "^(\\p{L}+) (\\p{L}+)$", to: "$2\\n$1" }])).toEqual(["Kupa\nKırmızı"]);
+    expect(applyOps(["ABC abc"], [{ op: "regexReplace", value: "abc", to: "x", flags: "i" }])).toEqual(["x x"]);
+    const extract = { op: "regexExtract" as const, value: "Beden: (\\S+)" };
+    expect(applyOps(["Renk: Mavi Beden: XL", "yok", "Beden: S"], [extract])).toEqual(["XL", "", "S"]);
+    expect(applyOps(["yok"], [extract, { op: "default", value: "STD" }])).toEqual(["STD"]);
+    expect(applyOps(["a 12 b 34"], [{ op: "regexExtract", value: "\\d+" }])).toEqual(["12"]);
+    expect(applyOps(["a"], [{ op: "regexReplace" }, { op: "regexExtract" }])).toEqual(["a"]);
+    expect(applyOps(["a_b"], [{ op: "regexReplace", value: "\\_", to: "-" }])).toEqual(["a-b"]); // escape only the classic mode accepts
+  });
+  it("refuses patterns that are broken or can hang, and keeps ordinary repeated groups", () => {
+    const ok = (value: string, flags?: string) => XmlFeedOp.safeParse({ op: "regexReplace", value, flags }).success;
+    for (const bad of ["(", "[a", "(a+)+", "^(\\w*)*$", "(?:[a-z]+)+x", "(x|\\p{L}+)*"]) expect(ok(bad), bad).toBe(false);
+    for (const good of ["(?:<br>\\s*)+", "(\\d+,)*", "(a+)", "\\(a+\\)+", "(\\(a+)+"]) expect(ok(good), good).toBe(true);
+    expect(ok("a", "g")).toBe(false);
+    expect(XmlFeedOp.safeParse({ op: "replace", value: "(" }).success).toBe(true); // plain replace is not a pattern
   });
 });
 
@@ -218,6 +236,8 @@ describe("XML feed API", () => {
 
   it("validates schemas, refuses a second run while one is going, and needs the admin role", async () => {
     expect((await admin(owner, "/xml-feeds", "POST", { name: "x", schema: { fields: {} } })).status).toBe(400);
+    const badRegex = { ...NESTED_SCHEMA, fields: { ...NESTED_SCHEMA.fields, nameTr: { path: "UrunAdi", ops: [{ op: "regexReplace", value: "(" }] } } };
+    expect((await admin(owner, "/xml-feeds", "POST", { name: "x", schema: badRegex })).status).toBe(400);
     const first = await j<any>(await admin(owner, `/xml-feeds/${feedId}/run`, "POST", {}));
     if (first.next != null) expect((await admin(owner, `/xml-feeds/${feedId}/run`, "POST", {})).status).toBe(409);
     expect((await call("/api/admin/xml-feeds")).status).toBe(401);

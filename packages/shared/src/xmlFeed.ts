@@ -10,17 +10,40 @@ import { z } from "zod";
 
 /** One cleaning step, applied in order to the value read from the XML. */
 export const XML_FEED_OPS = [
-  "trim", "lower", "upper", "slugify", "stripHtml", "number", "multiply", "add", "round", "replace", "prefix", "suffix", "truncate", "map", "split", "default",
+  "trim", "lower", "upper", "slugify", "stripHtml", "number", "multiply", "add", "round", "replace", "regexReplace", "regexExtract", "prefix", "suffix", "truncate", "map", "split", "default",
 ] as const;
 export type XmlFeedOpName = (typeof XML_FEED_OPS)[number];
+/** Group that is just one repeated atom and is itself repeated, e.g. (a+)+ or (\s*)*: takes exponential time on text that does not match. */
+const NESTED_REPEAT = /(?<!\\)\((?:\?:|\?<\w+>)?(?:[^()|]*\|)*(?:\\[pP]\{[^}]*\}|\\.|\[(?:\\.|[^\]\\])*\]|[^()[\]\\|])(?:[+*]|\{\d+,\})\??(?:\|[^()]*)?\)(?:[+*]|\{\d+,\})/;
+
+/**
+ * Compiles the pattern of a regexReplace / regexExtract step; throws with a readable message when it cannot be used.
+ * Unicode mode (\p{L} = any letter, including ş/ğ/ı) is used when the pattern allows it, else the lenient classic mode.
+ */
+export function compileFeedRegex(pattern: string, flags = "", global = false): RegExp {
+  if (NESTED_REPEAT.test(pattern)) throw new Error("A repeated group inside another repeat, such as (a+)+, can hang the import: write a+ instead");
+  const f = flags + (global ? "g" : "");
+  try { return new RegExp(pattern, `${f}u`); } catch { return new RegExp(pattern, f); }
+}
+/** Why a step's pattern cannot be used, or null when it is fine (or the step has no pattern). */
+export function feedRegexError(o: { op: string; value?: string; flags?: string }): string | null {
+  if ((o.op !== "regexReplace" && o.op !== "regexExtract") || !o.value) return null;
+  try { compileFeedRegex(o.value, o.flags); return null; } catch (e) { return e instanceof Error ? e.message : String(e); }
+}
+
 export const XmlFeedOp = z.object({
   op: z.enum(XML_FEED_OPS),
-  /** multiply/add/round/truncate: a number; replace: text to find; prefix/suffix/default: the text; split: the separator */
+  /** multiply/add/round/truncate: a number; replace: text to find; regexReplace/regexExtract: the pattern; prefix/suffix/default: the text; split: the separator */
   value: z.string().max(500).optional(),
-  /** replace: the replacement */
+  /** replace/regexReplace: the replacement (regexReplace: $1 = first group, $& = whole match, \n = new line) */
   to: z.string().max(500).optional(),
   /** map: XML value -> our value (case-insensitive keys); "*" = any other value */
   map: z.record(z.string().max(200), z.string().max(500)).optional(),
+  /** regexReplace/regexExtract: i = ignore case, m = ^ and $ match at every line, s = . also matches line breaks */
+  flags: z.string().regex(/^[ims]{0,3}$/).optional(),
+}).superRefine((o, ctx) => {
+  const message = feedRegexError(o);
+  if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message });
 });
 export type XmlFeedOp = z.infer<typeof XmlFeedOp>;
 

@@ -67,6 +67,28 @@ describe("XML feed editor", () => {
     })));
   });
 
+  it("adds a regex step, blocks saving while the pattern is broken and saves it once fixed", async () => {
+    const m = mockApi({
+      "GET /api/admin/xml-feeds/f1": () => FEED,
+      "PUT /api/admin/xml-feeds/f1": () => FEED,
+    });
+    const u = userEvent.setup();
+    renderRoutes({ "/xml-feeds/:id": <XmlFeedEdit /> }, "/xml-feeds/f1");
+    await screen.findByTestId("xml-last-run");
+    await u.selectOptions(screen.getAllByLabelText("+ Cleaning step")[XML_INDEX.price]!, "regexReplace");
+    const pattern = screen.getByLabelText("Regex pattern");
+    await u.type(pattern, "(TL");
+    expect(screen.getByRole("alert")).toHaveTextContent("Invalid pattern");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await u.type(pattern, ")$");
+    await u.click(screen.getByLabelText("Ignore case"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(m.put).toHaveBeenCalledWith("/api/admin/xml-feeds/f1", expect.objectContaining({
+      schema: expect.objectContaining({ fields: expect.objectContaining({ price: { path: "Fiyat", ops: [{ op: "regexReplace", value: "(TL)$", flags: "i" }] } }) }),
+    })));
+  });
+
   it("runs a saved feed chunk by chunk until the API says it is finished", async () => {
     const calls: unknown[] = [];
     mockApi({

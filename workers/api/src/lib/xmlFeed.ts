@@ -2,7 +2,7 @@ import { and, eq, inArray, ne, or, isNull } from "drizzle-orm";
 import { categories, inventory, productVariants, products, xmlFeedLinks, xmlFeeds } from "@openshelf/db";
 import { adjustInventory } from "@openshelf/core";
 import {
-  XML_PRODUCT_FIELDS, XML_VARIANT_FIELDS, XmlFeedSchema, type ProductInput, type XmlFeedDraft, type XmlFeedOp, type XmlFeedRunResult, type XmlFieldMap,
+  compileFeedRegex, XML_PRODUCT_FIELDS, XML_VARIANT_FIELDS, XmlFeedSchema, type ProductInput, type XmlFeedDraft, type XmlFeedOp, type XmlFeedRunResult, type XmlFieldMap,
 } from "@openshelf/shared";
 import type { Db, Env } from "../env";
 import { ApiError } from "./http";
@@ -60,6 +60,13 @@ export function applyOps(values: string[], ops: XmlFeedOp[] = []): string[] {
   }
   return vs;
 }
+/** Compiled patterns per step: a feed runs the same step over thousands of values. */
+const regexCache = new WeakMap<XmlFeedOp, RegExp>();
+function opRegex(o: XmlFeedOp): RegExp {
+  let re = regexCache.get(o);
+  if (!re) { re = compileFeedRegex(o.value ?? "", o.flags, o.op === "regexReplace"); regexCache.set(o, re); }
+  return re;
+}
 function applyOp(v: string, o: XmlFeedOp): string {
   switch (o.op) {
     case "trim": return v.trim().replace(/\s+/g, " ");
@@ -72,6 +79,9 @@ function applyOp(v: string, o: XmlFeedOp): string {
     case "add": return v.trim() === "" ? v : fmt(parseNumber(v) + num(o.value, 0));
     case "round": { if (v.trim() === "") return v; const p = 10 ** Math.max(0, Math.min(6, Math.trunc(num(o.value, 0)))); return fmt(Math.round(parseNumber(v) * p) / p); }
     case "replace": return o.value ? v.split(o.value).join(o.to ?? "") : v;
+    case "regexReplace": return o.value ? v.replace(opRegex(o), (o.to ?? "").replace(/\\n/g, "\n")) : v;
+    // the first group that matched, else the whole match; nothing found = empty (so a following "default" applies)
+    case "regexExtract": { if (!o.value) return v; const m = opRegex(o).exec(v); return m ? m.slice(1).find((g) => g !== undefined) ?? m[0] : ""; }
     case "prefix": return v === "" ? v : (o.value ?? "") + v;
     case "suffix": return v === "" ? v : v + (o.value ?? "");
     case "truncate": { const n = Math.max(1, Math.trunc(num(o.value, 0))); return o.value ? [...v].slice(0, n).join("") : v; }

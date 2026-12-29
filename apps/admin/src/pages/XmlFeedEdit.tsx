@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Play, Plus, Trash2, X } from "lucide-react";
 import {
-  XML_FEED_OPS, XML_PRODUCT_FIELDS, XML_REQUIRED_FIELDS, XML_VARIANT_FIELDS,
+  XML_FEED_OPS, XML_PRODUCT_FIELDS, XML_REQUIRED_FIELDS, XML_VARIANT_FIELDS, feedRegexError,
   type XmlFeedDraft, type XmlFeedOp, type XmlFeedRunResult, type XmlFeedSchemaInput, type XmlFieldMap,
 } from "@openshelf/shared";
 import { api, errMsg } from "../lib/api";
@@ -24,7 +24,7 @@ type Settings = NonNullable<XmlFeedSchemaInput["settings"]>;
 type Sync = XmlFeedView["autoSync"];
 
 const EMPTY_SCHEMA: XmlFeedSchemaInput = { itemPath: "", fields: {}, options: [], settings: {} };
-const VALUE_OPS = new Set(["multiply", "add", "round", "replace", "prefix", "suffix", "truncate", "split", "default"]);
+const VALUE_OPS = new Set(["multiply", "add", "round", "replace", "regexReplace", "regexExtract", "prefix", "suffix", "truncate", "split", "default"]);
 const VARIANT = new Set<string>(XML_VARIANT_FIELDS);
 const uniq = (ps: PathStat[]) => ps.filter((p, i) => ps.findIndex((q) => q.path === p.path) === i);
 
@@ -51,20 +51,31 @@ function cleanSchema(s: XmlFeedSchemaInput): XmlFeedSchemaInput {
   };
 }
 
+const REGEX_OPS = new Set(["regexReplace", "regexExtract"]);
+const schemaMaps = (s: XmlFeedSchemaInput) => [...Object.values(s.fields), s.groupBy, ...(s.options ?? []).map((o) => o.map)];
+
 /** One cleaning step: op picker + its value (or the value map). */
 function OpRow({ op, onChange, onRemove }: { op: XmlFeedOp; onChange: (o: XmlFeedOp) => void; onRemove: () => void }) {
   const { t, td } = useT();
   const mapText = Object.entries(op.map ?? {}).map(([a, b]) => `${a}=${b}`).join("\n");
+  const regex = REGEX_OPS.has(op.op);
+  const regexError = feedRegexError(op);
   return (
     <div className="flex flex-wrap items-start gap-2 rounded-lg border border-line bg-canvas p-2 text-xs">
       <span className="mt-1.5 font-medium">{td(`xml.op.${op.op}`)}</span>
-      {VALUE_OPS.has(op.op) && <input aria-label={t("xml.op.value")} className={cx(inputClass, "h-8 w-28 text-xs")} placeholder={td(`xml.op.${op.op}.ph`)} value={op.value ?? ""} onChange={(e) => onChange({ ...op, value: e.target.value })} />}
-      {op.op === "replace" && <input aria-label={t("xml.op.to")} className={cx(inputClass, "h-8 w-28 text-xs")} placeholder={t("xml.op.to")} value={op.to ?? ""} onChange={(e) => onChange({ ...op, to: e.target.value })} />}
+      {VALUE_OPS.has(op.op) && <input aria-label={t(regex ? "xml.op.pattern" : "xml.op.value")} aria-invalid={!!regexError} spellCheck={!regex} className={cx(inputClass, "h-8 text-xs", regex ? "w-56 font-mono" : "w-28")} placeholder={td(`xml.op.${op.op}.ph`)} value={op.value ?? ""} onChange={(e) => onChange({ ...op, value: e.target.value })} />}
+      {(op.op === "replace" || op.op === "regexReplace") && <input aria-label={t("xml.op.to")} className={cx(inputClass, "h-8 w-28 text-xs")} placeholder={t("xml.op.to")} value={op.to ?? ""} onChange={(e) => onChange({ ...op, to: e.target.value })} />}
       {op.op === "map" && (
         <textarea aria-label={t("xml.op.map.label")} className={cx(inputClass, "h-20 w-56 py-1 font-mono text-xs")} placeholder={"Evet=active\n*=draft"} defaultValue={mapText}
           onBlur={(e) => onChange({ ...op, map: Object.fromEntries(e.target.value.split("\n").map((l) => l.split("=")).filter((p) => p.length >= 2 && p[0]!.trim()).map(([a, ...b]) => [a!.trim(), b.join("=").trim()])) })} />
       )}
+      {regex && (
+        <label className="mt-1.5 flex items-center gap-1">
+          <input type="checkbox" checked={!!op.flags?.includes("i")} onChange={(e) => onChange({ ...op, flags: (op.flags ?? "").replace("i", "") + (e.target.checked ? "i" : "") || undefined })} />{t("xml.op.ignoreCase")}
+        </label>
+      )}
       <button type="button" aria-label={t("xml.op.remove")} className="ml-auto mt-1 text-muted hover:text-danger" onClick={onRemove}><X size={14} /></button>
+      {regex && <p className={cx("w-full", regexError ? "text-danger" : "text-muted")} role={regexError ? "alert" : undefined}>{regexError ? t("xml.op.regexInvalid", { error: regexError }) : td(`xml.op.${op.op}.hint`)}</p>}
     </div>
   );
 }
@@ -233,7 +244,8 @@ export default function XmlFeedEdit() {
 
   const last = progress ?? feed.data?.lastRun ?? null;
   const missingRequired = XML_REQUIRED_FIELDS.filter((k) => !clean(schema.fields[k]));
-  const canSave = !!name.trim() && !!schema.itemPath.trim() && !missingRequired.length;
+  const badRegex = schemaMaps(schema).some((m) => m?.ops?.some((o) => feedRegexError(o)));
+  const canSave = !!name.trim() && !!schema.itemPath.trim() && !missingRequired.length && !badRegex;
   const dirty = !isNew && feed.data && JSON.stringify(cleanSchema(schema)) !== JSON.stringify(feed.data.schema);
   const pct = last && last.total ? Math.round((last.processed / last.total) * 100) : 0;
 
@@ -332,7 +344,7 @@ export default function XmlFeedEdit() {
 
           {/* 4. preview */}
           <Card title={t("xml.step.preview")} description={t("xml.step.preview.body")}
-            actions={<Button size="sm" loading={inspect.isPending && inspect.variables === true} disabled={!schema.itemPath || !!missingRequired.length} onClick={() => inspect.mutate(true)}>{t("xml.preview")}</Button>}>
+            actions={<Button size="sm" loading={inspect.isPending && inspect.variables === true} disabled={!schema.itemPath || !!missingRequired.length || badRegex} onClick={() => inspect.mutate(true)}>{t("xml.preview")}</Button>}>
             {missingRequired.length > 0 && <Banner tone="warning">{t("xml.fields.missing", { fields: missingRequired.map((k) => td(`xml.field.${k}`)).join(", ") })}</Banner>}
             {info?.preview && (
               <>
